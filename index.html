@@ -1,0 +1,2518 @@
+<!DOCTYPE html>
+<!-- 실바니안 윈터 어드벤처 - 16-Bit Retro Arcade -->
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>실바니안 윈터 어드벤처 - Retro Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Retro Pixel Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+    <style>
+        :root {
+            --pixel-font-ko: 'Galmuri11', 'Malgun Gothic', sans-serif;
+            --pixel-font-en: 'Press Start 2P', monospace;
+        }
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at center, #1a243b 0%, #090c15 100%);
+            color: #fff;
+            font-family: var(--pixel-font-ko);
+            overflow: hidden;
+            height: 100dvh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Arcade Cabinet Frame */
+        .arcade-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 500px;
+            max-height: 920px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+        }
+        .crt-bezel {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            aspect-ratio: 9 / 16;
+            max-height: 100%;
+            background: #0b0e17;
+            border-radius: 18px;
+            border: 4px solid #2b354f;
+            box-shadow:
+                0 0 0 3px #111625,
+                0 20px 50px rgba(0, 0, 0, 0.85),
+                inset 0 0 24px rgba(0, 0, 0, 0.9);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            touch-action: none;
+        }
+        /* Subtle CRT Scanline Overlay */
+        .scanlines {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0),
+                rgba(255, 255, 255, 0) 50%,
+                rgba(0, 0, 0, 0.14) 50%,
+                rgba(0, 0, 0, 0.14)
+            );
+            background-size: 100% 4px;
+            z-index: 10;
+            opacity: 0.65;
+        }
+        .crt-vignette {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            box-shadow: inset 0 0 38px rgba(0, 0, 0, 0.65);
+            border-radius: 14px;
+            z-index: 11;
+        }
+        /* Top Floating Mini Toolbar */
+        .top-controls {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            z-index: 25;
+            display: flex;
+            gap: 6px;
+        }
+        .mini-btn {
+            background: rgba(17, 24, 39, 0.82);
+            border: 2px solid #4b5563;
+            color: #e5e7eb;
+            font-family: var(--pixel-font-ko);
+            font-size: 11px;
+            padding: 5px 9px;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #111827;
+            transition: transform 0.08s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .mini-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #111827;
+        }
+        /* External Arcade Control Bar (for mobile/mouse convenience) */
+        .control-deck {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 6px 2px 6px;
+            z-index: 20;
+        }
+        .arcade-btn {
+            flex: 1;
+            font-family: var(--pixel-font-ko);
+            font-weight: bold;
+            border-radius: 12px;
+            padding: 10px 8px;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.06s, filter 0.1s;
+            touch-action: manipulation;
+        }
+        .arcade-btn:active, .arcade-btn.pressed {
+            transform: translateY(3px);
+        }
+        .btn-jump {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: 2px solid #bae6fd;
+            box-shadow: 0 4px 0 #075985, 0 6px 12px rgba(0,0,0,0.5);
+            color: #fff;
+            text-shadow: 1px 1px 0 #0c4a6e;
+        }
+        .btn-atk {
+            background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+            border: 2px solid #fecdd3;
+            box-shadow: 0 4px 0 #881337, 0 6px 12px rgba(0,0,0,0.5);
+            color: #fff;
+            text-shadow: 1px 1px 0 #881337;
+        }
+        .btn-skill {
+            flex: 0.85;
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            border: 2px solid #fef08a;
+            box-shadow: 0 4px 0 #78350f, 0 6px 12px rgba(0,0,0,0.5);
+            color: #fff;
+            text-shadow: 1px 1px 0 #78350f;
+        }
+        .btn-skill.disabled {
+            filter: grayscale(0.85) brightness(0.7);
+            opacity: 0.75;
+        }
+        @media (max-height: 700px) {
+            .arcade-btn {
+                padding: 7px 6px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="arcade-wrapper">
+    <!-- Arcade Screen Bezel -->
+    <div class="crt-bezel" id="bezelContainer">
+        <!-- Sound & Restart Floating Controls -->
+        <div class="top-controls">
+            <button id="muteBtn" class="mini-btn" title="사운드 켜기/끄기">🔊 BGM</button>
+            <button id="helpBtn" class="mini-btn" title="조작법 안내">❓ 조작</button>
+        </div>
+
+        <canvas id="gameCanvas" width="360" height="640"></canvas>
+        <div class="scanlines"></div>
+        <div class="crt-vignette"></div>
+
+        <!-- Custom Help Modal Overlay (No alert!) -->
+        <div id="helpModal" class="hidden absolute inset-0 z-30 bg-black/80 flex items-center justify-center p-5">
+            <div class="bg-slate-900 border-2 border-cyan-400 rounded-xl p-5 max-w-xs w-full text-center shadow-2xl">
+                <h3 class="text-amber-300 text-base font-bold mb-3">🎄 게임 조작 가이드 🎄</h3>
+                <div class="text-xs text-slate-200 space-y-2.5 text-left leading-relaxed mb-4">
+                    <p>🦌 <span class="text-sky-300 font-bold">점프 (2단 점프):</span> <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">Space</kbd> / <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">↑</kbd> / 점프 버튼</p>
+                    <p>⚔️ <span class="text-rose-300 font-bold">공격 (눈사람/보스 타격):</span> <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">Z</kbd> / <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">J</kbd> / 공격 버튼</p>
+                    <p>🌟 <span class="text-amber-300 font-bold">팀 필살기:</span> 게이지 100%일 때 <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">X</kbd> / <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">K</kbd> 또는 화면 좌측 하단 캐릭터 배지 터치!</p>
+                    <p class="text-emerald-300 pt-1">💡 팁: 눈덩이와 심술 눈사람은 점프로 피하거나 공격으로 부수면 콤보 점수가 올라갑니다!</p>
+                </div>
+                <button id="closeHelpBtn" class="w-full py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-bold text-xs border border-cyan-300">확인 (닫기)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tactile Arcade Buttons Outside Canvas -->
+    <div class="control-deck" id="controlDeck">
+        <button id="btnJump" class="arcade-btn btn-jump">
+            <span>⬆️ 점프</span>
+            <span class="text-[10px] opacity-80 hidden sm:inline">(SPACE)</span>
+        </button>
+        <button id="btnAttack" class="arcade-btn btn-atk">
+            <span>⚔️ 공격</span>
+            <span class="text-[10px] opacity-80 hidden sm:inline">(Z)</span>
+        </button>
+        <button id="btnSkill" class="arcade-btn btn-skill disabled">
+            <span>🌟 필살기</span>
+        </button>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 실바니안 윈터 어드벤처 (Sylvanian-inspired Winter Adventure)
+ * 16-Bit Retro Vertical Arcade HTML5 Canvas Game
+ * Single-file self-contained pixel-art rendering + Web Audio Chiptune Synthesizer
+ * ============================================================================
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// Virtual internal resolution (crisp 9:16 pixel art)
+const W = 360;
+const H = 640;
+const HUD_H = 56;
+const PLAY_H = H - HUD_H; // 584
+const GROUND_Y = 516;
+
+// High score persistence
+let highScore = 15000;
+try {
+    const saved = localStorage.getItem('winter_adv_highscore');
+    if (saved) highScore = Math.max(highScore, parseInt(saved, 10) || 15000);
+} catch (e) { /* Ignore storage restrictions */ }
+
+function saveHighScore(val) {
+    if (val > highScore) {
+        highScore = val;
+        try { localStorage.setItem('winter_adv_highscore', String(highScore)); } catch (e) {}
+    }
+}
+
+/* ============================================================================
+ * 1. WEB AUDIO 16-BIT CHIPTUNE & SFX SYNTHESIZER
+ * ============================================================================ */
+class ChiptuneAudio {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.currentTrack = null;
+        this.stepIndex = 0;
+        this.nextNoteTime = 0;
+        this.timerId = null;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                this.ctx = new AudioCtx();
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+            this.stopBGM();
+        } else {
+            this.init();
+            if (gameState.phase === 'TITLE') this.playBGM('TITLE');
+            else if (gameState.phase === 'STAGE1') this.playBGM('STAGE1');
+            else if (gameState.phase === 'BOSS') this.playBGM('BOSS');
+            else if (gameState.phase === 'VICTORY') this.playBGM('VICTORY');
+        }
+        return this.muted;
+    }
+
+    playTone(freq, duration, type = 'square', vol = 0.08, slideTo = null, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        } catch (e) {}
+    }
+
+    playNoise(duration = 0.12, vol = 0.1) {
+        if (this.muted || !this.ctx) return;
+        try {
+            const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 900;
+            const gain = this.ctx.createGain();
+            const now = this.ctx.currentTime;
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+        } catch (e) {}
+    }
+
+    // Sound Effects
+    sfxStart() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.playTone(n, 0.11, 'square', 0.1, null, i * 0.07));
+    }
+    sfxJump() {
+        this.playTone(280, 0.14, 'square', 0.08, 620);
+    }
+    sfxDoubleJump() {
+        this.playTone(420, 0.15, 'triangle', 0.1, 880);
+    }
+    sfxCoin() {
+        this.playTone(987.77, 0.07, 'square', 0.07, null, 0);
+        this.playTone(1318.51, 0.16, 'square', 0.07, null, 0.06);
+    }
+    sfxAttack() {
+        this.playTone(540, 0.09, 'sawtooth', 0.07, 210);
+        this.playNoise(0.06, 0.05);
+    }
+    sfxHitEnemy() {
+        this.playNoise(0.11, 0.11);
+        this.playTone(190, 0.1, 'square', 0.09, 90);
+    }
+    sfxSkill() {
+        const arp = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+        arp.forEach((f, idx) => this.playTone(f, 0.14, 'square', 0.09, null, idx * 0.045));
+    }
+    sfxHurt() {
+        this.playNoise(0.2, 0.14);
+        this.playTone(220, 0.25, 'sawtooth', 0.1, 85);
+    }
+    sfxWarning() {
+        this.playTone(440, 0.18, 'sawtooth', 0.09, 392, 0);
+        this.playTone(440, 0.18, 'sawtooth', 0.09, 392, 0.24);
+    }
+    sfxFirework() {
+        this.playNoise(0.16, 0.07);
+        this.playTone(600 + Math.random() * 500, 0.14, 'triangle', 0.05, 200);
+    }
+
+    stopBGM() {
+        this.currentTrack = null;
+        if (this.timerId) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+        }
+    }
+
+    playBGM(trackName) {
+        if (this.muted || !this.ctx) return;
+        if (this.currentTrack === trackName && this.timerId) return;
+        this.stopBGM();
+        this.currentTrack = trackName;
+        this.stepIndex = 0;
+
+        // Holiday Chiptune Sequences (Jingle Bells / Festive Arcade / Boss Battle)
+        const tracks = {
+            TITLE: {
+                tempo: 185,
+                melody: [
+                    659, 659, 659, 0, 659, 659, 659, 0,
+                    659, 784, 523, 587, 659, 0, 0, 0,
+                    698, 698, 698, 698, 698, 659, 659, 659,
+                    659, 587, 587, 659, 587, 0, 784, 0
+                ],
+                bass: [
+                    261, 0, 196, 0, 261, 0, 196, 0,
+                    261, 0, 196, 0, 261, 196, 261, 0,
+                    349, 0, 261, 0, 261, 0, 196, 0,
+                    293, 0, 196, 0, 293, 0, 392, 0
+                ]
+            },
+            STAGE1: {
+                tempo: 140,
+                melody: [
+                    659, 659, 659, 0, 659, 659, 659, 0,
+                    659, 784, 523, 587, 659, 0, 523, 0,
+                    698, 698, 698, 784, 698, 659, 659, 523,
+                    784, 784, 698, 587, 523, 0, 784, 0
+                ],
+                bass: [
+                    261, 330, 392, 330, 261, 330, 392, 330,
+                    261, 330, 392, 330, 261, 392, 261, 196,
+                    349, 440, 523, 440, 261, 330, 392, 330,
+                    392, 293, 392, 293, 261, 196, 261, 0
+                ]
+            },
+            BOSS: {
+                tempo: 125,
+                melody: [
+                    440, 0, 440, 523, 493, 0, 440, 0,
+                    392, 0, 440, 493, 523, 0, 587, 0,
+                    659, 0, 659, 698, 659, 587, 523, 493,
+                    440, 523, 493, 392, 440, 0, 330, 0
+                ],
+                bass: [
+                    110, 220, 110, 220, 123, 246, 110, 220,
+                    98, 196, 110, 220, 130, 261, 146, 293,
+                    164, 329, 164, 329, 146, 293, 130, 261,
+                    110, 220, 98, 196, 110, 110, 164, 0
+                ]
+            },
+            VICTORY: {
+                tempo: 150,
+                melody: [
+                    523, 659, 784, 1046, 0, 784, 1046, 0,
+                    880, 1046, 1174, 1318, 0, 1046, 1318, 0,
+                    1046, 987, 880, 784, 880, 784, 659, 523,
+                    587, 659, 784, 1046, 0, 0, 1046, 0
+                ],
+                bass: [
+                    261, 0, 392, 0, 261, 0, 392, 0,
+                    349, 0, 440, 0, 261, 0, 392, 0,
+                    349, 0, 392, 0, 330, 0, 261, 0,
+                    293, 0, 392, 0, 261, 196, 261, 0
+                ]
+            }
+        };
+
+        const track = tracks[trackName];
+        if (!track) return;
+
+        this.timerId = setInterval(() => {
+            if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+            const i = this.stepIndex % track.melody.length;
+            const m = track.melody[i];
+            const b = track.bass[i];
+            const dur = (track.tempo / 1000) * 0.85;
+            if (m > 0) this.playTone(m, dur, 'square', 0.045);
+            if (b > 0) this.playTone(b, dur * 0.95, 'triangle', 0.055);
+            this.stepIndex++;
+        }, track.tempo);
+    }
+}
+
+const audio = new ChiptuneAudio();
+
+/* ============================================================================
+ * 2. GAME STATE & ENTITIES
+ * ============================================================================ */
+const gameState = {
+    phase: 'TITLE', // 'TITLE' | 'WIPE' | 'STAGE1' | 'BOSS_INTRO' | 'BOSS' | 'VICTORY' | 'GAMEOVER'
+    wipeProgress: 0,
+    wipeMode: 'IN', // 'IN' covers screen, 'OUT' reveals Stage 1
+    score: 0,
+    lives: 3,
+    combo: 0,
+    comboTimer: 0,
+    skillGauge: 45, // 0..100
+    skillActiveTimer: 0,
+    time: 0,
+    stageDistance: 0,
+    stageGoal: 2400, // Distance until estate gate & Boss encounter
+    scrollSpeed: 112, // px/sec
+    shakeTimer: 0,
+    shakeMag: 0,
+    invincibleTimer: 0,
+    attackCooldown: 0,
+    speechBubble: null, // { text: '조심해!', timer: 1.2 }
+    bossIntroTimer: 0,
+    victoryBonusApplied: false
+};
+
+// Lead runner physics + staggered follower history buffer
+const party = {
+    leadX: 238, // Rudolph leads on the right side of the 4-hero formation!
+    y: GROUND_Y,
+    vy: 0,
+    jumpsUsed: 0,
+    maxJumps: 2,
+    attackAnim: 0,
+    history: [], // Stores recent { y, jumping, atk } frames so followers jump in a cute wave!
+    members: [
+        { id: 'bunny', name: '눈사람 토끼', offsetX: -176, jumpDelay: 16 },
+        { id: 'cat',   name: '산타 고양이', offsetX: -118, jumpDelay: 11 },
+        { id: 'bear',  name: '트리 곰',     offsetX: -58,  jumpDelay: 6  },
+        { id: 'deer',  name: '루돌프',      offsetX: 0,    jumpDelay: 0  }
+    ]
+};
+
+// Initialize party history
+function resetPartyHistory() {
+    party.y = GROUND_Y;
+    party.vy = 0;
+    party.jumpsUsed = 0;
+    party.attackAnim = 0;
+    party.history = [];
+    for (let i = 0; i < 30; i++) {
+        party.history.push({ y: GROUND_Y, vy: 0 });
+    }
+}
+resetPartyHistory();
+
+// Boss Object (Giant Ice Yeti)
+const boss = {
+    active: false,
+    x: 420,
+    targetX: 282,
+    y: GROUND_Y,
+    hp: 5000,
+    maxHp: 5000,
+    state: 'ENTER', // 'ENTER' | 'IDLE' | 'WINDUP_BALL' | 'WINDUP_SLAM' | 'HURT' | 'DEFEATED'
+    stateTimer: 0,
+    hitFlash: 0,
+    attackCount: 0
+};
+
+// Dynamic pools
+let snowParticles = [];
+let stars = [];
+let titleLights = [];
+let coins = [];
+let obstacles = [];
+let playerProjectiles = [];
+let bossProjectiles = [];
+let particles = [];
+let floatingTexts = [];
+let fireworks = [];
+let confetti = [];
+let nextSpawnDist = 180;
+
+// Populate persistent sky stars & snow
+for (let i = 0; i < 42; i++) {
+    stars.push({
+        x: Math.floor(Math.random() * W),
+        y: Math.floor(Math.random() * 260),
+        size: Math.random() < 0.22 ? 2 : 1,
+        phase: Math.random() * Math.PI * 2,
+        gold: Math.random() < 0.25
+    });
+}
+for (let i = 0; i < 65; i++) {
+    snowParticles.push({
+        x: Math.random() * W,
+        y: Math.random() * PLAY_H,
+        r: Math.random() < 0.35 ? 2 : 1,
+        vy: 24 + Math.random() * 38,
+        vx: -12 - Math.random() * 18,
+        wobble: Math.random() * Math.PI * 2
+    });
+}
+
+// Precompute Christmas tree colorful lights for Title Screen
+const lightColors = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#f72585', '#ffffff', '#ff9f1c'];
+for (let row = 0; row < 15; row++) {
+    const progress = row / 14;
+    const halfWidth = 10 + progress * 102;
+    const y = 178 + progress * 255;
+    const count = 3 + Math.floor(progress * 12);
+    for (let j = 0; j < count; j++) {
+        const lx = W / 2 + (Math.random() * 2 - 1) * halfWidth;
+        titleLights.push({
+            x: Math.floor(lx),
+            y: Math.floor(y + (Math.random() * 10 - 5)),
+            color: lightColors[(row + j) % lightColors.length],
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+}
+
+/* ============================================================================
+ * 3. PIXEL ART DRAWING HELPERS
+ * ============================================================================ */
+function pxRect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function pxCircle(cx, cy, r, color) {
+    ctx.fillStyle = color;
+    const rx = Math.round(cx);
+    const ry = Math.round(cy);
+    const rad = Math.round(r);
+    for (let dy = -rad; dy <= rad; dy++) {
+        const span = Math.floor(Math.sqrt(rad * rad - dy * dy));
+        ctx.fillRect(rx - span, ry + dy, span * 2 + 1, 1);
+    }
+}
+
+// Crisp Pixel Text with Outline + Drop Shadow
+function drawPixelText(text, x, y, size, fill, outline = '#111625', align = 'center', fontType = 'ko') {
+    ctx.save();
+    const family = fontType === 'en' ? "'Press Start 2P', monospace" : "'Galmuri11', sans-serif";
+    ctx.font = `bold ${size}px ${family}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+
+    // 8-direction crisp pixel outline + drop shadow
+    ctx.fillStyle = outline;
+    const offsets = [
+        [-2, 0], [2, 0], [0, -2], [0, 2],
+        [-2, -2], [2, -2], [-2, 2], [2, 2],
+        [0, 3], [2, 3]
+    ];
+    for (const [ox, oy] of offsets) {
+        ctx.fillText(text, rx + ox, ry + oy);
+    }
+
+    if (fill instanceof CanvasGradient) {
+        ctx.fillStyle = fill;
+    } else {
+        ctx.fillStyle = fill;
+    }
+    ctx.fillText(text, rx, ry);
+    ctx.restore();
+}
+
+function drawPixelStar(cx, cy, outerR, color, outlineColor = '#78350f') {
+    const rx = Math.round(cx);
+    const ry = Math.round(cy);
+    if (outerR >= 8) {
+        pxCircle(rx, ry, outerR - 3, outlineColor);
+    }
+    // Star pixel cross
+    pxRect(rx - 1, ry - outerR, 3, outerR * 2 + 1, outlineColor);
+    pxRect(rx - outerR, ry - 1, outerR * 2 + 1, 3, outlineColor);
+    pxRect(rx - outerR + 3, ry - outerR + 3, (outerR - 3) * 2 + 1, (outerR - 3) * 2 + 1, outlineColor);
+
+    pxRect(rx, ry - outerR + 1, 1, outerR * 2 - 1, color);
+    pxRect(rx - outerR + 1, ry, outerR * 2 - 1, 1, color);
+    pxRect(rx - outerR + 4, ry - outerR + 4, (outerR - 4) * 2 + 1, (outerR - 4) * 2 + 1, color);
+    pxRect(rx - 1, ry - 1, 3, 3, '#ffffff');
+}
+
+/* ============================================================================
+ * 4. THE 4 ADORABLE HERO PARTY SPRITES (Procedural 16-bit Pixel Art)
+ * ============================================================================ */
+function drawHeroMember(memberId, cx, footY, animTime, isJumping, isAttacking, isCelebrating) {
+    const x = Math.round(cx);
+    const walkBob = (isJumping || isCelebrating) ? 0 : Math.round(Math.abs(Math.sin(animTime * 11)) * 4);
+    const danceBounce = isCelebrating ? Math.round(Math.abs(Math.sin(animTime * 9 + cx)) * 9) : 0;
+    const y = Math.round(footY - walkBob - danceBounce);
+    const step = Math.sin(animTime * 11);
+
+    // Ground soft shadow
+    const shadowScale = Math.max(0.4, 1 - (GROUND_Y - footY) / 140);
+    pxRect(x - 14 * shadowScale, GROUND_Y - 2, 28 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
+
+    // Invincibility blink
+    if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) {
+        return;
+    }
+
+    if (memberId === 'bunny') {
+        // 1. SNOWMAN BUNNY (눈사람 토끼)
+        // Feet
+        const lFoot = isJumping ? -2 : (step > 0 ? -2 : 0);
+        const rFoot = isJumping ? -2 : (step < 0 ? -2 : 0);
+        pxRect(x - 10, y - 4 + lFoot, 8, 4, '#cbd5e1');
+        pxRect(x + 2, y - 4 + rFoot, 8, 4, '#cbd5e1');
+
+        // Plump Snowman Suit Lower Body
+        pxCircle(x, y - 15, 14, '#e2e8f0');
+        pxCircle(x - 1, y - 16, 12, '#ffffff');
+        // Coal buttons on snowman belly
+        pxRect(x + 3, y - 19, 3, 3, '#1e293b');
+        pxRect(x + 3, y - 13, 3, 3, '#1e293b');
+
+        // Cozy Red & Gold Scarf
+        pxRect(x - 11, y - 28, 22, 5, '#dc2626');
+        pxRect(x - 11, y - 26, 22, 1, '#fbbf24');
+        pxRect(x - 6, y - 23, 5, 8, '#dc2626');
+        pxRect(x - 6, y - 17, 5, 2, '#fbbf24');
+
+        // Cute Paws
+        const armSwing = isAttacking ? -6 : (isCelebrating ? -7 : Math.round(step * 3));
+        pxCircle(x + 11, y - 18 + armSwing, 4, '#ffffff');
+        pxCircle(x - 11, y - 18 - armSwing, 4, '#e2e8f0');
+
+        // Bunny Head
+        pxCircle(x, y - 38, 12, '#f1f5f9');
+        pxCircle(x, y - 39, 11, '#ffffff');
+
+        // Tall Bunny Ears with pink insides & tiny holly ribbon
+        pxRect(x - 9, y - 62, 6, 16, '#f8fafc');
+        pxRect(x - 7, y - 59, 3, 11, '#fda4af');
+        pxRect(x + 3, y - 62, 6, 16, '#f8fafc');
+        pxRect(x + 4, y - 59, 3, 11, '#fda4af');
+        // Red bow on ear
+        pxRect(x - 10, y - 49, 7, 4, '#ef4444');
+        pxRect(x - 7, y - 48, 2, 2, '#fde047');
+
+        // Face (glossy dark eyes + rosy cheeks + cute nose)
+        pxRect(x - 3, y - 40, 3, 4, '#1e1b4b');
+        pxRect(x + 5, y - 40, 3, 4, '#1e1b4b');
+        pxRect(x - 3, y - 40, 1, 1, '#ffffff');
+        pxRect(x + 5, y - 40, 1, 1, '#ffffff');
+        pxRect(x - 6, y - 36, 3, 2, '#fda4af');
+        pxRect(x + 7, y - 36, 3, 2, '#fda4af');
+        pxRect(x + 2, y - 37, 2, 2, '#fb7185');
+    }
+    else if (memberId === 'cat') {
+        // 2. SANTA CAT (산타 고양이)
+        const leapOffset = isAttacking ? -8 : 0;
+        const cy = y + leapOffset;
+
+        // Fluffy White Tail
+        pxRect(x - 17, cy - 16, 7, 4, '#f1f5f9');
+        pxRect(x - 19, cy - 20, 5, 5, '#ffffff');
+
+        // Feet / Boots
+        const lFoot = isJumping ? -2 : (step < 0 ? -3 : 0);
+        const rFoot = isJumping ? -2 : (step > 0 ? -3 : 0);
+        pxRect(x - 9, cy - 5 + lFoot, 7, 5, '#ffffff');
+        pxRect(x + 3, cy - 5 + rFoot, 7, 5, '#ffffff');
+
+        // Red Santa Coat + White Fur Trim
+        pxRect(x - 11, cy - 24, 22, 17, '#dc2626');
+        pxRect(x - 12, cy - 9, 24, 4, '#ffffff'); // Bottom fur trim
+        pxRect(x - 2, cy - 24, 5, 17, '#ffffff'); // Vertical fur trim
+        pxRect(x - 11, cy - 16, 22, 3, '#1f2937'); // Belt
+        pxRect(x + 1, cy - 17, 5, 5, '#fbbf24');  // Gold Buckle
+
+        // Arms in red sleeves
+        const armY = (isAttacking || isCelebrating) ? -24 : -18;
+        pxRect(x - 15, cy + armY, 5, 6, '#dc2626');
+        pxRect(x - 15, cy + armY + 5, 5, 3, '#ffffff');
+        pxRect(x + 10, cy + armY, 6, 6, '#dc2626');
+        pxRect(x + 12, cy + armY + 5, 5, 3, '#ffffff');
+
+        // Kitten Head
+        pxCircle(x, cy - 35, 12, '#ffffff');
+        // Pointy Cat Ears
+        pxRect(x - 10, cy - 49, 6, 7, '#f8fafc');
+        pxRect(x - 8, cy - 47, 3, 4, '#fda4af');
+        pxRect(x + 4, cy - 49, 6, 7, '#f8fafc');
+        pxRect(x + 5, cy - 47, 3, 4, '#fda4af');
+
+        // Santa Hat
+        pxRect(x - 12, cy - 46, 24, 5, '#ffffff'); // Hat brim
+        pxRect(x - 10, cy - 53, 18, 7, '#dc2626');
+        pxRect(x - 8, cy - 58, 12, 5, '#ef4444');
+        pxRect(x - 13, cy - 54, 6, 5, '#dc2626');
+        pxCircle(x - 14, cy - 51, 4, '#ffffff'); // Pom-pom
+
+        // Kitten Eyes, Whiskers & Nose
+        pxRect(x - 3, cy - 37, 3, 4, '#1e1b4b');
+        pxRect(x + 5, cy - 37, 3, 4, '#1e1b4b');
+        pxRect(x - 3, cy - 37, 1, 1, '#ffffff');
+        pxRect(x + 5, cy - 37, 1, 1, '#ffffff');
+        pxRect(x + 2, cy - 34, 2, 2, '#fb7185');
+        // Whiskers
+        pxRect(x - 12, cy - 35, 4, 1, '#94a3b8');
+        pxRect(x + 10, cy - 35, 4, 1, '#94a3b8');
+    }
+    else if (memberId === 'bear') {
+        // 3. TREE BEAR (트리 곰)
+        // Warm Brown Bear Feet
+        const lFoot = isJumping ? -2 : (step > 0 ? -2 : 0);
+        const rFoot = isJumping ? -2 : (step < 0 ? -2 : 0);
+        pxRect(x - 9, y - 5 + lFoot, 7, 5, '#92400e');
+        pxRect(x + 2, y - 5 + rFoot, 7, 5, '#92400e');
+
+        // Layered Christmas Tree Costume!
+        // Bottom tier
+        pxRect(x - 16, y - 13, 32, 8, '#15803d');
+        pxRect(x - 14, y - 15, 28, 3, '#16a34a');
+        pxRect(x - 16, y - 6, 32, 2, '#dcfce7'); // Snow trim
+        // Middle tier
+        pxRect(x - 13, y - 23, 26, 9, '#15803d');
+        pxRect(x - 11, y - 25, 22, 3, '#22c55e');
+        // Ornaments & tinsel on tree suit
+        pxRect(x - 9, y - 11, 3, 3, '#ef4444');
+        pxRect(x + 6, y - 12, 3, 3, '#facc15');
+        pxRect(x - 2, y - 19, 3, 3, '#38bdf8');
+        pxRect(x + 5, y - 21, 3, 3, '#fb7185');
+        pxRect(x - 8, y - 20, 3, 3, '#fde047');
+
+        // Cute Brown Bear Paws
+        const pawLift = (isAttacking || isCelebrating) ? -5 : 0;
+        pxCircle(x - 13, y - 19 + pawLift, 4, '#b45309');
+        pxCircle(x + 13, y - 19 + pawLift, 4, '#b45309');
+
+        // Bear Head
+        pxCircle(x - 9, y - 44, 4, '#92400e'); // Left ear
+        pxCircle(x + 9, y - 44, 4, '#92400e'); // Right ear
+        pxCircle(x, y - 35, 11, '#b45309');
+        pxCircle(x + 1, y - 33, 5, '#fde68a'); // Cute tan muzzle
+
+        // Tree Hat + Golden Star Topper
+        pxRect(x - 10, y - 47, 20, 5, '#15803d');
+        pxRect(x - 7, y - 52, 14, 5, '#16a34a');
+        pxRect(x - 4, y - 56, 8, 4, '#22c55e');
+        drawPixelStar(x, y - 61, 5, '#fde047', '#a16207');
+
+        // Bear Face
+        pxRect(x - 3, y - 37, 3, 3, '#1c1917');
+        pxRect(x + 5, y - 37, 3, 3, '#1c1917');
+        pxRect(x + 1, y - 34, 3, 2, '#451a03');
+        pxRect(x - 6, y - 34, 3, 2, '#f87171');
+    }
+    else if (memberId === 'deer') {
+        // 4. RUDOLPH REINDEER (루돌프 사슴 - Lead Character!)
+        // Quadruped / Action Hero Reindeer Pose
+        const gallop = isJumping ? 4 : Math.round(step * 4);
+        const bodyY = y - 18;
+
+        // Cute Little Deer Tail
+        pxRect(x - 17, bodyY - 5, 5, 4, '#d97706');
+        pxRect(x - 18, bodyY - 7, 3, 3, '#fef3c7');
+
+        // 4 Legs with dark hooves
+        pxRect(x - 12 - gallop * 0.5, y - 11, 5, 9, '#b45309');
+        pxRect(x - 12 - gallop * 0.5, y - 3, 5, 3, '#451a03');
+
+        pxRect(x - 5 + gallop * 0.5, y - 11, 5, 9, '#92400e');
+        pxRect(x - 5 + gallop * 0.5, y - 3, 5, 3, '#451a03');
+
+        pxRect(x + 4 - gallop * 0.5, y - 11, 5, 9, '#92400e');
+        pxRect(x + 4 - gallop * 0.5, y - 3, 5, 3, '#451a03');
+
+        pxRect(x + 10 + gallop * 0.6, y - 11, 5, 9, '#d97706');
+        pxRect(x + 10 + gallop * 0.6, y - 3, 5, 3, '#451a03');
+
+        // Warm Fawn Body + Cream Belly
+        pxRect(x - 13, bodyY - 6, 26, 14, '#b45309');
+        pxRect(x - 11, bodyY - 8, 24, 12, '#d97706');
+        pxRect(x - 8, bodyY + 3, 18, 4, '#fde68a');
+
+        // Red Collar + Shiny Golden Jingle Bell
+        pxRect(x + 3, bodyY - 9, 11, 4, '#dc2626');
+        pxCircle(x + 12, bodyY - 4, 4, '#facc15');
+        pxRect(x + 11, bodyY - 4, 2, 2, '#a16207');
+
+        // Reindeer Head
+        pxCircle(x + 8, bodyY - 19, 11, '#d97706');
+        pxCircle(x + 13, bodyY - 16, 6, '#fde68a'); // Snout
+
+        // Ears & Cream Antlers
+        pxRect(x - 3, bodyY - 26, 5, 4, '#b45309');
+        // Left & Right Antlers
+        pxRect(x + 2, bodyY - 38, 3, 10, '#fef3c7');
+        pxRect(x - 2, bodyY - 36, 4, 3, '#fef3c7');
+        pxRect(x + 10, bodyY - 38, 3, 10, '#fef3c7');
+        pxRect(x + 13, bodyY - 36, 4, 3, '#fef3c7');
+
+        // Eyes & Glowing Red Rudolph Nose!
+        pxRect(x + 6, bodyY - 22, 3, 4, '#1c1917');
+        pxRect(x + 6, bodyY - 22, 1, 1, '#ffffff');
+        pxRect(x + 13, bodyY - 22, 3, 4, '#1c1917');
+        pxCircle(x + 19, bodyY - 17, 3, '#ef4444');
+        pxRect(x + 18, bodyY - 18, 2, 1, '#fecaca');
+    }
+}
+
+/* ============================================================================
+ * 5. BACKGROUNDS, OBSTACLES & GIANT ICE YETI BOSS RENDERING
+ * ============================================================================ */
+function drawNightSkyAndStars() {
+    // Deep festive night sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 380);
+    skyGrad.addColorStop(0, '#091024');
+    skyGrad.addColorStop(0.55, '#16264c');
+    skyGrad.addColorStop(1, '#27406e');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, PLAY_H);
+
+    // Twinkling stars
+    for (const s of stars) {
+        const blink = Math.sin(gameState.time * 3.5 + s.phase);
+        if (blink > -0.4) {
+            ctx.fillStyle = s.gold ? '#fde047' : (blink > 0.5 ? '#ffffff' : '#93c5fd');
+            ctx.fillRect(s.x, s.y, s.size, s.size);
+        }
+    }
+    // Signature bright golden North Star near top-center (just like the video!)
+    const starPulse = Math.sin(gameState.time * 5) > 0 ? 5 : 4;
+    drawPixelStar(212, 114, starPulse, '#fde047', '#ca8a04');
+}
+
+// PHASE 1 BACKGROUND: European Christmas Town Square & Giant Lit Tree
+function drawTitleBackground() {
+    drawNightSkyAndStars();
+
+    // Cobblestone plaza ground
+    pxRect(0, 445, W, PLAY_H - 445, '#3b4259');
+    for (let row = 0; row < 8; row++) {
+        const py = 450 + row * 17;
+        pxRect(0, py, W, 2, '#252b3d');
+        for (let col = 0; col < 10; col++) {
+            const px = ((col * 42) + (row % 2) * 20) % W;
+            pxRect(px, py + 2, 2, 15, '#252b3d');
+        }
+    }
+
+    // Left & Right Warm European Multi-Story Buildings
+    const drawFacade = (bx, bw, flip) => {
+        pxRect(bx, 195, bw, 255, '#5c4738');
+        pxRect(bx + (flip ? 0 : 4), 200, bw - 4, 250, '#785c46');
+        // Snow roof trim
+        pxRect(bx - 4, 190, bw + 8, 8, '#f1f5f9');
+        pxRect(bx - 2, 198, bw + 4, 3, '#cbd5e1');
+
+        // Glowing warm windows
+        for (let wy = 216; wy <= 356; wy += 46) {
+            for (let wx = bx + 10; wx < bx + bw - 18; wx += 26) {
+                pxRect(wx - 2, wy - 2, 18, 28, '#3e2c22');
+                pxRect(wx, wy, 14, 24, '#fef08a');
+                pxRect(wx + 2, wy + 2, 10, 20, '#fde047');
+                // Window mullions
+                pxRect(wx + 6, wy, 2, 24, '#785c46');
+                pxRect(wx, wy + 11, 14, 2, '#785c46');
+                // Snow sill
+                pxRect(wx - 2, wy + 24, 18, 3, '#f8fafc');
+            }
+        }
+        // Ground floor warm shopfront + garland
+        pxRect(bx, 402, bw, 46, '#3f2e21');
+        pxRect(bx + 6, 410, bw - 12, 34, '#fbbf24');
+        pxRect(bx, 398, bw, 6, '#15803d'); // Green garland
+        for (let gx = bx + 6; gx < bx + bw - 4; gx += 12) {
+            pxRect(gx, 400, 3, 3, '#ef4444');
+        }
+    };
+
+    drawFacade(0, 88, false);
+    drawFacade(W - 88, 88, true);
+
+    // Towering Magnificent Center Christmas Tree!
+    const tx = W / 2;
+    pxRect(tx - 16, 424, 32, 26, '#58311a'); // Trunk
+    for (let layer = 0; layer < 11; layer++) {
+        const p = layer / 10;
+        const w = 28 + p * 196;
+        const y = 166 + p * 246;
+        pxRect(tx - w / 2, y, w, 30, '#0f3d24');
+        pxRect(tx - w / 2 + 6, y - 4, w - 12, 22, '#166534');
+        pxRect(tx - w / 2 + 14, y - 6, w - 28, 12, '#15803d');
+    }
+
+    // Star on top of the grand tree
+    drawPixelStar(tx, 156, 11, '#fde047', '#b45309');
+
+    // Twinkling colorful Christmas lights on the tree
+    for (const l of titleLights) {
+        const on = Math.sin(gameState.time * 5 + l.phase) > -0.3;
+        pxRect(l.x - 1, l.y - 1, 3, 3, on ? l.color : '#14532d');
+        if (on) {
+            pxRect(l.x, l.y, 1, 1, '#ffffff');
+        }
+    }
+
+    // Wooden festive plaque & colorful gift boxes under the tree
+    pxRect(tx - 46, 422, 92, 22, '#78350f');
+    pxRect(tx - 44, 424, 88, 18, '#92400e');
+    drawPixelText('WINTER TOWN', tx, 433, 8, '#fde68a', '#451a03', 'center', 'en');
+
+    const gifts = [
+        { x: tx - 86, y: 428, w: 20, h: 18, c: '#ef4444', r: '#fde047' },
+        { x: tx - 63, y: 432, w: 16, h: 14, c: '#38bdf8', r: '#ffffff' },
+        { x: tx + 50, y: 428, w: 22, h: 18, c: '#10b981', r: '#ef4444' },
+        { x: tx + 74, y: 433, w: 16, h: 13, c: '#f472b6', r: '#fef08a' }
+    ];
+    for (const g of gifts) {
+        pxRect(g.x, g.y, g.w, g.h, g.c);
+        pxRect(g.x + g.w / 2 - 2, g.y, 4, g.h, g.r);
+        pxRect(g.x, g.y + g.h / 2 - 2, g.w, 3, g.r);
+    }
+
+    // Foreground wooden fence posts with snow caps
+    const drawFenceSide = (fx) => {
+        pxRect(fx, 536, 95, 10, '#452715');
+        pxRect(fx, 560, 95, 10, '#452715');
+        pxRect(fx, 533, 95, 4, '#e2e8f0');
+        pxRect(fx + 10, 520, 18, 64, '#5c341d');
+        pxRect(fx + 8, 515, 22, 9, '#f8fafc');
+        pxRect(fx + 66, 520, 18, 64, '#5c341d');
+        pxRect(fx + 64, 515, 22, 9, '#f8fafc');
+    };
+    drawFenceSide(0);
+    drawFenceSide(W - 95);
+}
+
+// Helper: Draw Snow-Laden Pine Tree
+function drawSnowyPine(cx, baseY, scale = 1) {
+    const x = Math.round(cx);
+    const y = Math.round(baseY);
+    pxRect(x - 6 * scale, y - 18 * scale, 12 * scale, 18 * scale, '#5c3a21');
+    const tiers = [
+        { w: 72 * scale, h: 28 * scale, oy: 16 * scale },
+        { w: 58 * scale, h: 26 * scale, oy: 38 * scale },
+        { w: 44 * scale, h: 24 * scale, oy: 58 * scale },
+        { w: 28 * scale, h: 20 * scale, oy: 76 * scale }
+    ];
+    for (const t of tiers) {
+        pxRect(x - t.w / 2, y - t.oy - t.h, t.w, t.h, '#14532d');
+        pxRect(x - t.w / 2 + 4, y - t.oy - t.h, t.w - 8, t.h * 0.65, '#166534');
+        // Fluffy snow cap on branches
+        pxRect(x - t.w / 2 + 2, y - t.oy - t.h - 2, t.w - 4, 7 * scale, '#f1f5f9');
+        pxRect(x - t.w / 2 + 6, y - t.oy - t.h + 4, t.w - 12, 4 * scale, '#cbd5e1');
+    }
+}
+
+// Helper: Draw Cozy Log Cabin with Warm Windows & Chimney
+function drawCozyCabin(cx, baseY) {
+    const x = Math.round(cx);
+    const y = Math.round(baseY);
+    // Chimney + rising smoke puff
+    pxRect(x + 28, y - 112, 14, 32, '#7c2d12');
+    pxRect(x + 26, y - 115, 18, 5, '#f8fafc');
+    const smokeOff = (gameState.time * 18) % 24;
+    pxCircle(x + 35 + Math.sin(gameState.time * 3) * 4, y - 122 - smokeOff, 5, 'rgba(226,232,240,0.45)');
+
+    // Cabin wooden walls
+    pxRect(x - 54, y - 72, 108, 72, '#78472a');
+    for (let ly = y - 66; ly < y; ly += 10) {
+        pxRect(x - 54, ly, 108, 2, '#54301b');
+    }
+    // Pitched snowy roof
+    for (let r = 0; r < 34; r += 4) {
+        const rw = 128 - r * 3.1;
+        pxRect(x - rw / 2, y - 72 - r, rw, 5, '#5c341d');
+        pxRect(x - rw / 2 - 3, y - 76 - r, rw + 6, 5, '#f8fafc');
+    }
+    // Glowing Windows + Wreath Door
+    const drawWin = (wx, wy) => {
+        pxRect(wx - 2, wy - 2, 22, 22, '#432312');
+        pxRect(wx, wy, 18, 18, '#fde047');
+        pxRect(wx + 8, wy, 2, 18, '#78472a');
+        pxRect(wx, wy + 8, 18, 2, '#78472a');
+        pxRect(wx - 2, wy + 18, 22, 4, '#f8fafc');
+    };
+    drawWin(x - 40, y - 50);
+    drawWin(x + 22, y - 50);
+
+    // Door
+    pxRect(x - 10, y - 42, 20, 42, '#452210');
+    pxCircle(x, y - 28, 6, '#15803d');
+    pxRect(x - 2, y - 34, 4, 3, '#ef4444');
+}
+
+// Helper: Festive Wrought-Iron Streetlamp
+function drawStreetLamp(cx, baseY) {
+    const x = Math.round(cx);
+    const y = Math.round(baseY);
+    pxRect(x - 5, y - 12, 10, 12, '#1e293b');
+    pxRect(x - 2, y - 122, 4, 110, '#334155');
+    // Warm golden glow halo
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+    ctx.beginPath();
+    ctx.arc(x, y - 130, 26, 0, Math.PI * 2);
+    ctx.fill();
+    // Lantern head
+    pxRect(x - 9, y - 138, 18, 16, '#fef08a');
+    pxRect(x - 11, y - 142, 22, 5, '#1e293b');
+    pxRect(x - 6, y - 146, 12, 4, '#f8fafc');
+    // Christmas wreath + bow on post
+    pxCircle(x, y - 104, 7, '#15803d');
+    pxCircle(x, y - 104, 3, '#334155');
+    pxRect(x - 4, y - 99, 8, 4, '#ef4444');
+}
+
+// Helper: Grand Wrought-Iron Winter Estate Gate (Boss & Victory backdrop!)
+function drawEstateGate(gateX, baseY, isOpen = false) {
+    const x = Math.round(gateX);
+    const y = Math.round(baseY);
+
+    // Brick & Snow Pillars
+    const drawPillar = (px) => {
+        pxRect(px - 16, y - 126, 32, 126, '#64748b');
+        pxRect(px - 13, y - 122, 26, 122, '#94a3b8');
+        for (let by = y - 114; by < y; by += 14) {
+            pxRect(px - 13, by, 26, 2, '#475569');
+        }
+        pxRect(px - 20, y - 134, 40, 10, '#f8fafc');
+        // Pillar lantern
+        pxRect(px - 7, y - 150, 14, 14, '#fde047');
+        pxRect(px - 9, y - 154, 18, 4, '#1e293b');
+        // Wreath
+        pxCircle(px, y - 95, 9, '#15803d');
+        pxRect(px - 4, y - 104, 8, 4, '#ef4444');
+    };
+
+    drawPillar(x - 76);
+    drawPillar(x + 76);
+
+    // Overhead Iron Archway + Festive Garland
+    pxRect(x - 64, y - 132, 128, 6, '#1e293b');
+    pxRect(x - 52, y - 142, 104, 6, '#1e293b');
+    pxCircle(x, y - 136, 10, '#15803d');
+    pxRect(x - 5, y - 129, 10, 5, '#ef4444');
+
+    // Iron Bars (Closed during Boss, swung open during Victory!)
+    if (!isOpen) {
+        pxRect(x - 60, y - 112, 120, 4, '#1e293b');
+        pxRect(x - 60, y - 24, 120, 4, '#1e293b');
+        for (let bx = x - 56; bx <= x + 56; bx += 11) {
+            pxRect(bx, y - 122, 3, 122, '#1e293b');
+            pxRect(bx - 1, y - 126, 5, 4, '#cbd5e1');
+        }
+    } else {
+        // Open doors angled inward
+        pxRect(x - 60, y - 112, 26, 112, 'rgba(30,41,59,0.75)');
+        pxRect(x + 34, y - 112, 26, 112, 'rgba(30,41,59,0.75)');
+    }
+}
+
+// Parallax Scrolling Winter Village Background (Stage 1, Boss, Victory)
+function drawVillageBackground() {
+    drawNightSkyAndStars();
+
+    const dist = gameState.stageDistance;
+
+    // Far Snowy Mountains (slowest parallax)
+    const mOff = (dist * 0.12) % 240;
+    for (let i = -1; i < 3; i++) {
+        const mx = i * 240 - mOff;
+        ctx.fillStyle = '#1e3359';
+        ctx.beginPath();
+        ctx.moveTo(mx, 440);
+        ctx.lineTo(mx + 120, 250);
+        ctx.lineTo(mx + 240, 440);
+        ctx.fill();
+
+        // Snow cap on mountain peak
+        ctx.fillStyle = '#93c5fd';
+        ctx.beginPath();
+        ctx.moveTo(mx + 82, 308);
+        ctx.lineTo(mx + 120, 250);
+        ctx.lineTo(mx + 158, 308);
+        ctx.lineTo(mx + 136, 300);
+        ctx.lineTo(mx + 120, 315);
+        ctx.lineTo(mx + 102, 298);
+        ctx.fill();
+    }
+
+    // Distant Pine Silhouette Hills
+    pxRect(0, 405, W, 55, '#172554');
+
+    // Mid-layer Cabins & Snowy Pines
+    const midSpan = 340;
+    const midOff = (dist * 0.45) % midSpan;
+    for (let i = -1; i < 2; i++) {
+        const base = i * midSpan - midOff;
+        drawSnowyPine(base + 45, 456, 0.9);
+        drawCozyCabin(base + 165, 458);
+        drawSnowyPine(base + 282, 456, 1.05);
+    }
+
+    // Estate Gate appears as player nears Stage Goal (or centered on Victory)
+    if (gameState.phase === 'VICTORY') {
+        drawEstateGate(W / 2, 464, true);
+    } else {
+        const gateWorldX = gameState.stageGoal + 235;
+        const gateScreenX = gateWorldX - dist;
+        if (gateScreenX < W + 140) {
+            drawEstateGate(Math.max(210, gateScreenX), 464, false);
+        }
+    }
+
+    // Foreground Streetlamps
+    const lampSpan = 270;
+    const lampOff = (dist * 0.75) % lampSpan;
+    for (let i = -1; i < 2; i++) {
+        const lx = i * lampSpan - lampOff + 70;
+        drawStreetLamp(lx, 468);
+    }
+
+    // Snowbanks & Cobblestone Winter Road
+    pxRect(0, 458, W, 24, '#e2e8f0');
+    pxRect(0, 464, W, 18, '#cbd5e1');
+    // Road surface
+    pxRect(0, 480, W, PLAY_H - 480, '#dce7f5');
+    pxRect(0, GROUND_Y + 2, W, PLAY_H - GROUND_Y, '#b6c9e0');
+
+    // Scrolling stone curb & snowy tufts at bottom of road
+    const roadOff = Math.floor(dist) % 64;
+    pxRect(0, 548, W, 36, '#475569');
+    pxRect(0, 544, W, 8, '#f8fafc');
+    for (let sx = -roadOff; sx < W + 64; sx += 64) {
+        pxRect(sx + 8, 553, 48, 24, '#64748b');
+        pxRect(sx + 10, 542, 26, 7, '#ffffff');
+    }
+}
+
+// Draw Golden '+' Pixel Coin
+function drawCoin(c) {
+    const x = Math.round(c.x);
+    const bob = Math.sin(gameState.time * 6 + c.phase) * 3;
+    const y = Math.round(c.y + bob);
+    const spinW = Math.max(4, Math.round(Math.abs(Math.cos(gameState.time * 5 + c.phase)) * 12));
+
+    pxCircle(x, y, 12, '#92400e');
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(x - spinW, y - 10, spinW * 2, 20);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(x - Math.max(2, spinW - 3), y - 8, Math.max(4, (spinW - 3) * 2), 16);
+
+    if (spinW > 6) {
+        // '+' emblem on coin
+        pxRect(x - 1, y - 5, 3, 11, '#b45309');
+        pxRect(x - 5, y - 1, 11, 3, '#b45309');
+    }
+}
+
+// Draw Obstacles (Grumpy Snowman or Rolling Giant Snowball)
+function drawObstacle(obs) {
+    const x = Math.round(obs.x);
+    const y = Math.round(obs.y);
+
+    if (obs.type === 'SNOWMAN') {
+        // Grumpy Obstacle Snowman
+        pxCircle(x, y - 14, 15, '#cbd5e1');
+        pxCircle(x, y - 15, 13, '#ffffff');
+        pxCircle(x, y - 34, 11, '#e2e8f0');
+        pxCircle(x, y - 35, 10, '#ffffff');
+        // Bucket hat
+        pxRect(x - 9, y - 52, 18, 10, '#dc2626');
+        pxRect(x - 12, y - 44, 24, 3, '#991b1b');
+        // Angry eyebrows & carrot nose pointing left
+        pxRect(x - 8, y - 39, 5, 2, '#1e293b');
+        pxRect(x - 1, y - 39, 5, 2, '#1e293b');
+        pxRect(x - 7, y - 36, 3, 3, '#0f172a');
+        pxRect(x, y - 36, 3, 3, '#0f172a');
+        pxRect(x - 13, y - 33, 8, 4, '#f97316'); // Carrot nose
+    } else {
+        // Giant Rolling Snowball
+        pxCircle(x, y - 17, 17, '#93c5fd');
+        pxCircle(x, y - 18, 15, '#f8fafc');
+        const rot = gameState.time * 9;
+        pxCircle(x + Math.cos(rot) * 6, y - 18 + Math.sin(rot) * 6, 3, '#bae6fd');
+        pxCircle(x - Math.cos(rot) * 5, y - 18 - Math.sin(rot) * 5, 2, '#cbd5e1');
+    }
+}
+
+// Draw GIANT PIXEL ICE YETI BOSS!
+function drawIceYetiBoss() {
+    if (!boss.active || boss.state === 'DEFEATED') return;
+
+    const bx = Math.round(boss.x);
+    const breath = Math.round(Math.sin(gameState.time * 4) * 3);
+    const slamJump = boss.state === 'WINDUP_SLAM' ? -Math.abs(Math.sin(boss.stateTimer * Math.PI * 2)) * 24 : 0;
+    const by = Math.round(boss.y + slamJump);
+    const flash = boss.hitFlash > 0;
+
+    const furDark = flash ? '#ffffff' : '#3b6ea5';
+    const furMid  = flash ? '#ffffff' : '#6ba3d6';
+    const furLight = flash ? '#ffffff' : '#d8f3ff';
+    const hornCol = flash ? '#fef08a' : '#38bdf8';
+
+    // Boss shadow
+    pxRect(bx - 56, GROUND_Y - 3, 112, 7, 'rgba(9, 16, 36, 0.6)');
+
+    // Massive Legs
+    pxRect(bx - 44, by - 46, 34, 46, furDark);
+    pxRect(bx + 10, by - 46, 34, 46, furDark);
+    pxRect(bx - 48, by - 12, 36, 12, '#bae6fd'); // Icy claws
+    pxRect(bx + 8, by - 12, 36, 12, '#bae6fd');
+
+    // Towering Torso (Furry Blue-White Yeti)
+    pxRect(bx - 54, by - 152 + breath, 108, 110, furDark);
+    pxRect(bx - 48, by - 146 + breath, 96, 98, furMid);
+    pxRect(bx - 36, by - 134 + breath, 70, 82, '#1e3a5f'); // Dark icy chest plate
+
+    // Glowing Cyan Snowflake Emblem on Chest (matches the video!)
+    const cx = bx - 4;
+    const cy = by - 92 + breath;
+    pxRect(cx - 1, cy - 22, 3, 45, '#38bdf8');
+    pxRect(cx - 22, cy - 1, 45, 3, '#38bdf8');
+    for (let d = -14; d <= 14; d += 2) {
+        pxRect(cx + d, cy + d, 3, 3, '#7dd3fc');
+        pxRect(cx + d, cy - d, 3, 3, '#7dd3fc');
+    }
+    pxRect(cx - 4, cy - 4, 9, 9, '#e0f2fe');
+
+    // Muscular Yeti Shoulders & Fur Mane
+    pxCircle(bx - 48, by - 144 + breath, 24, furLight);
+    pxCircle(bx + 44, by - 144 + breath, 24, furLight);
+    pxCircle(bx, by - 156 + breath, 36, furLight);
+
+    // Left Arm (Raises up when winding up Ice Ball or Slam!)
+    const armRaise = (boss.state === 'WINDUP_BALL' || boss.state === 'WINDUP_SLAM') ? -42 : 0;
+    pxRect(bx - 76, by - 138 + breath + armRaise, 28, 66, furMid);
+    pxRect(bx - 74, by - 136 + breath + armRaise, 22, 26, furLight);
+    pxCircle(bx - 64, by - 72 + breath + armRaise, 16, '#7dd3fc'); // Giant Ice Fist!
+
+    // Charging Ice Orb when winding up!
+    if (boss.state === 'WINDUP_BALL') {
+        const orbR = 10 + Math.floor((1 - boss.stateTimer / 0.75) * 18);
+        pxCircle(bx - 74, by - 148 + breath, orbR + 4, 'rgba(56, 189, 248, 0.45)');
+        pxCircle(bx - 74, by - 148 + breath, orbR, '#67e8f9');
+        pxCircle(bx - 74, by - 148 + breath, Math.max(3, orbR - 6), '#ffffff');
+    }
+
+    // Fierce Yeti Head
+    const hy = by - 178 + breath;
+    pxRect(bx - 36, hy - 26, 68, 52, furLight);
+    pxRect(bx - 32, hy - 20, 58, 44, furMid);
+
+    // Giant Curved Glowing Cyan Ice Horns!
+    for (let h = 0; h < 5; h++) {
+        // Left horn curving up-left
+        pxRect(bx - 38 - h * 5, hy - 22 - h * 7, 12 - h, 10, hornCol);
+        pxRect(bx - 36 - h * 5, hy - 20 - h * 7, 6, 4, '#e0f2fe');
+        // Right horn curving up-right
+        pxRect(bx + 24 + h * 5, hy - 22 - h * 7, 12 - h, 10, hornCol);
+        pxRect(bx + 26 + h * 5, hy - 20 - h * 7, 6, 4, '#e0f2fe');
+    }
+
+    // Glowing Fierce Eyes & Fang-filled Roaring Mouth
+    pxRect(bx - 26, hy - 10, 16, 5, '#0f172a');
+    pxRect(bx - 2, hy - 10, 16, 5, '#0f172a');
+    pxRect(bx - 22, hy - 8, 9, 4, '#fef08a'); // Glowing eyes
+    pxRect(bx + 1, hy - 8, 9, 4, '#fef08a');
+
+    // Roaring Mouth with icy fangs
+    pxRect(bx - 24, hy + 4, 40, 18, '#0f172a');
+    pxRect(bx - 20, hy + 14, 32, 8, '#be123c');
+    for (let fx = bx - 22; fx <= bx + 10; fx += 8) {
+        pxRect(fx, hy + 4, 5, 6, '#ffffff');
+        pxRect(fx + 2, hy + 17, 4, 5, '#ffffff');
+    }
+}
+
+/* ============================================================================
+ * 6. UI, HUD & BOSS HEALTH BAR
+ * ============================================================================ */
+function drawPersistentArcadeHUD() {
+    // Classic Dark Stone Arcade Bottom Frame
+    pxRect(0, PLAY_H, W, HUD_H, '#141824');
+    pxRect(0, PLAY_H, W, 4, '#64748b');
+    pxRect(0, PLAY_H + 4, W, 2, '#94a3b8');
+    pxRect(6, PLAY_H + 8, W - 12, HUD_H - 14, '#1e2436');
+    pxRect(8, PLAY_H + 10, W - 16, HUD_H - 18, '#131722');
+
+    // Corner silver rivets
+    pxRect(10, PLAY_H + 12, 4, 4, '#94a3b8');
+    pxRect(W - 14, PLAY_H + 12, 4, 4, '#94a3b8');
+
+    // SCORE (Left) & LIVES (Right) matching the video's yellow/white pixel HUD!
+    const textY = PLAY_H + HUD_H / 2 + 2;
+    drawPixelText('SCORE:', 20, textY, 12, '#f8fafc', '#090d16', 'left', 'en');
+    drawPixelText(String(gameState.score), 98, textY, 12, '#fde047', '#090d16', 'left', 'en');
+
+    drawPixelText('LIVES:', 232, textY, 12, '#f8fafc', '#090d16', 'left', 'en');
+    const livesColor = gameState.lives <= 1 ? '#fb7185' : '#fde047';
+    drawPixelText(String(Math.max(0, gameState.lives)), 312, textY, 12, livesColor, '#090d16', 'left', 'en');
+
+    // Cute Skill / Fever Animal Icon Badge at bottom-left of playfield during gameplay
+    if (gameState.phase === 'STAGE1' || gameState.phase === 'BOSS_INTRO' || gameState.phase === 'BOSS') {
+        const bx = 12;
+        const by = PLAY_H - 50;
+        const ready = gameState.skillGauge >= 100;
+        const pulse = ready && Math.floor(gameState.time * 8) % 2 === 0;
+
+        // Outer badge frame
+        pxRect(bx, by, 42, 42, ready ? (pulse ? '#fef08a' : '#f59e0b') : '#334155');
+        pxRect(bx + 2, by + 2, 38, 38, '#1e293b');
+
+        // Gauge fill from bottom
+        const fillH = Math.floor((gameState.skillGauge / 100) * 36);
+        pxRect(bx + 3, by + 39 - fillH, 36, fillH, ready ? '#d97706' : '#0284c7');
+
+        // Cute animal head icon inside badge (matches video bottom-left badge!)
+        pxCircle(bx + 14, by + 15, 4, '#b45309');
+        pxCircle(bx + 28, by + 15, 4, '#b45309');
+        pxCircle(bx + 21, by + 23, 10, '#d97706');
+        pxCircle(bx + 21, by + 25, 5, '#fde68a');
+        pxRect(bx + 17, by + 21, 2, 3, '#1c1917');
+        pxRect(bx + 23, by + 21, 2, 3, '#1c1917');
+        pxRect(bx + 20, by + 24, 3, 2, '#ef4444');
+
+        if (ready) {
+            drawPixelText('MAX!', bx + 21, by - 6, 8, '#fde047', '#090d16', 'center', 'en');
+        }
+    }
+
+    // Sync HTML Skill button state
+    const btnSkill = document.getElementById('btnSkill');
+    if (btnSkill) {
+        if (gameState.skillGauge >= 100 && (gameState.phase === 'STAGE1' || gameState.phase === 'BOSS')) {
+            btnSkill.classList.remove('disabled');
+        } else {
+            btnSkill.classList.add('disabled');
+        }
+    }
+}
+
+function drawBossHealthBar() {
+    const ux = 18;
+    const uy = 18;
+    // Outer slate-metallic Boss Frame
+    pxRect(ux, uy, 324, 52, '#334155');
+    pxRect(ux + 2, uy + 2, 320, 48, '#1e293b');
+
+    // Left Portrait Box with Mini Yeti Icon
+    pxRect(ux + 6, uy + 6, 40, 40, '#0f172a');
+    pxRect(ux + 8, uy + 8, 36, 36, '#1e3a8a');
+    // Mini Yeti Face
+    pxRect(ux + 12, uy + 11, 6, 7, '#38bdf8'); // Horns
+    pxRect(ux + 34, uy + 11, 6, 7, '#38bdf8');
+    pxRect(ux + 14, uy + 15, 24, 24, '#bae6fd');
+    pxRect(ux + 17, uy + 21, 5, 3, '#fef08a');
+    pxRect(ux + 29, uy + 21, 5, 3, '#fef08a');
+    pxRect(ux + 18, uy + 29, 16, 7, '#0f172a');
+    pxRect(ux + 20, uy + 29, 3, 3, '#ffffff');
+    pxRect(ux + 29, uy + 29, 3, 3, '#ffffff');
+
+    // BOSS label + Numeric HP
+    drawPixelText('BOSS', ux + 56, uy + 16, 10, '#f8fafc', '#090d16', 'left', 'en');
+    const hpDisplay = Math.max(0, Math.ceil(boss.hp));
+    drawPixelText(String(hpDisplay), ux + 314, uy + 16, 10, '#f8fafc', '#090d16', 'right', 'en');
+
+    // Segmented Red HP Bar
+    const barX = ux + 56;
+    const barY = uy + 28;
+    const barW = 256;
+    const barH = 14;
+    pxRect(barX - 2, barY - 2, barW + 4, barH + 4, '#090d16');
+    pxRect(barX, barY, barW, barH, '#3f1d28');
+
+    const ratio = Math.max(0, boss.hp / boss.maxHp);
+    const totalSegments = 12;
+    const segW = Math.floor(barW / totalSegments);
+    const activePixels = Math.floor(barW * ratio);
+
+    for (let i = 0; i < totalSegments; i++) {
+        const sx = barX + i * segW;
+        const w = Math.min(segW - 2, activePixels - i * segW);
+        if (w > 0) {
+            pxRect(sx, barY, w, barH, '#dc2626');
+            pxRect(sx, barY, w, 4, '#f87171');
+        }
+    }
+}
+
+/* ============================================================================
+ * 7. PLAYER ACTIONS, SPAWNING & COMBAT LOGIC
+ * ============================================================================ */
+function triggerScreenShake(mag = 5, dur = 0.18) {
+    gameState.shakeMag = Math.max(gameState.shakeMag, mag);
+    gameState.shakeTimer = Math.max(gameState.shakeTimer, dur);
+}
+
+function addScore(pts, x, y, color = '#ffffff') {
+    const bonus = gameState.combo >= 3 ? Math.floor(pts * 0.5) : 0;
+    const total = pts + bonus;
+    gameState.score += total;
+    saveHighScore(gameState.score);
+    if (x !== undefined && y !== undefined) {
+        floatingTexts.push({
+            text: `+${total}`,
+            x,
+            y,
+            vy: -42,
+            life: 0.85,
+            maxLife: 0.85,
+            color
+        });
+    }
+}
+
+function addCombo() {
+    gameState.combo++;
+    gameState.comboTimer = 2.8;
+    gameState.skillGauge = Math.min(100, gameState.skillGauge + 7);
+}
+
+function spawnHitExplosion(x, y, count = 14) {
+    const palette = ['#fde047', '#fb7185', '#38bdf8', '#4ade80', '#ffffff', '#f97316'];
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 55 + Math.random() * 130;
+        particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 20,
+            size: 3 + Math.floor(Math.random() * 4),
+            color: palette[i % palette.length],
+            life: 0.35 + Math.random() * 0.25
+        });
+    }
+}
+
+function startGameFromTitle() {
+    if (gameState.phase !== 'TITLE') return;
+    audio.init();
+    audio.sfxStart();
+    gameState.phase = 'WIPE';
+    gameState.wipeMode = 'IN';
+    gameState.wipeProgress = 0;
+}
+
+function initNewRun() {
+    gameState.score = 0;
+    gameState.lives = 3;
+    gameState.combo = 0;
+    gameState.comboTimer = 0;
+    gameState.skillGauge = 50;
+    gameState.skillActiveTimer = 0;
+    gameState.stageDistance = 0;
+    gameState.invincibleTimer = 0;
+    gameState.speechBubble = null;
+    gameState.victoryBonusApplied = false;
+
+    resetPartyHistory();
+    coins = [];
+    obstacles = [];
+    playerProjectiles = [];
+    bossProjectiles = [];
+    particles = [];
+    floatingTexts = [];
+    fireworks = [];
+    confetti = [];
+    nextSpawnDist = 170;
+
+    boss.active = false;
+    boss.hp = boss.maxHp;
+    boss.x = 430;
+    boss.state = 'ENTER';
+}
+
+// Player Jump (Supports Double Jump + Staggered Wave for Party!)
+function handleJump() {
+    audio.init();
+    if (gameState.phase === 'TITLE') {
+        startGameFromTitle();
+        return;
+    }
+    if (gameState.phase === 'GAMEOVER' || gameState.phase === 'VICTORY') {
+        initNewRun();
+        gameState.phase = 'STAGE1';
+        audio.sfxStart();
+        audio.playBGM('STAGE1');
+        return;
+    }
+    if (gameState.phase !== 'STAGE1' && gameState.phase !== 'BOSS' && gameState.phase !== 'BOSS_INTRO') return;
+
+    if (party.jumpsUsed < party.maxJumps) {
+        party.vy = party.jumpsUsed === 0 ? -435 : -385;
+        if (party.jumpsUsed === 0) audio.sfxJump();
+        else {
+            audio.sfxDoubleJump();
+            spawnHitExplosion(party.leadX, party.y, 6);
+        }
+        party.jumpsUsed++;
+    }
+}
+
+// Player Party Attack!
+function handleAttack() {
+    audio.init();
+    if (gameState.phase === 'TITLE') {
+        startGameFromTitle();
+        return;
+    }
+    if (gameState.phase !== 'STAGE1' && gameState.phase !== 'BOSS') return;
+    if (gameState.attackCooldown > 0) return;
+
+    gameState.attackCooldown = 0.21;
+    party.attackAnim = 0.22;
+    audio.sfxAttack();
+
+    const baseY = party.y - 24;
+    // Santa Cat Red Crescent Slash + Tree Bear Green Star + Bunny Snow Star + Rudolph Golden Spark!
+    playerProjectiles.push(
+        { type: 'SLASH_RED', x: party.leadX - 90, y: baseY - 12, vx: 380, vy: -15, dmg: 65, life: 0.55 },
+        { type: 'STAR_GREEN', x: party.leadX - 48, y: baseY - 6, vx: 420, vy: 0, dmg: 65, life: 0.6 },
+        { type: 'GOLD_CHARGE', x: party.leadX + 16, y: baseY, vx: 450, vy: 8, dmg: 75, life: 0.35 }
+    );
+}
+
+// Team Rainbow Star Barrage Skill!
+function handleSkill() {
+    audio.init();
+    if (gameState.phase !== 'STAGE1' && gameState.phase !== 'BOSS') return;
+    if (gameState.skillGauge < 100) return;
+
+    gameState.skillGauge = 0;
+    gameState.skillActiveTimer = 1.3;
+    gameState.invincibleTimer = Math.max(gameState.invincibleTimer, 1.5);
+    audio.sfxSkill();
+    triggerScreenShake(7, 0.35);
+
+    floatingTexts.push({
+        text: '★ 팀 피버 어택! ★',
+        x: W / 2,
+        y: 220,
+        vy: -25,
+        life: 1.1,
+        maxLife: 1.1,
+        color: '#fde047'
+    });
+
+    // Unleash 14 rainbow star projectiles across the screen
+    for (let i = 0; i < 14; i++) {
+        playerProjectiles.push({
+            type: 'RAINBOW_STAR',
+            x: 60 + (i % 4) * 45,
+            y: GROUND_Y - 22 - Math.random() * 115,
+            vx: 360 + Math.random() * 150,
+            vy: (Math.random() - 0.5) * 60,
+            dmg: 85,
+            life: 0.95
+        });
+    }
+}
+
+function hurtPlayer() {
+    if (gameState.invincibleTimer > 0 || gameState.skillActiveTimer > 0) return;
+    gameState.lives--;
+    gameState.combo = 0;
+    gameState.invincibleTimer = 1.6;
+    audio.sfxHurt();
+    triggerScreenShake(8, 0.3);
+    spawnHitExplosion(party.leadX, party.y - 20, 12);
+
+    if (gameState.lives <= 0) {
+        gameState.phase = 'GAMEOVER';
+        audio.stopBGM();
+    }
+}
+
+// Spawn Stage 1 Coins & Winter Obstacles
+function spawnStageWave() {
+    const pattern = Math.floor(Math.random() * 4);
+    const startX = W + 35;
+
+    if (pattern === 0) {
+        // Coin Arc + Snowman under it
+        for (let i = 0; i < 5; i++) {
+            const arcY = GROUND_Y - 58 - Math.sin((i / 4) * Math.PI) * 58;
+            coins.push({ x: startX + i * 34, y: arcY, value: 100, phase: i * 0.5 });
+        }
+        obstacles.push({ type: 'SNOWMAN', x: startX + 68, y: GROUND_Y, hp: 1 });
+    } else if (pattern === 1) {
+        // Double Row of Golden Coins
+        for (let i = 0; i < 4; i++) {
+            coins.push({ x: startX + i * 36, y: GROUND_Y - 28, value: 100, phase: i * 0.4 });
+            coins.push({ x: startX + i * 36, y: GROUND_Y - 72, value: 200, phase: i * 0.4 + 1 });
+        }
+    } else if (pattern === 2) {
+        // Rolling Giant Snowball + Warning speech bubble ("조심해!")
+        obstacles.push({ type: 'SNOWBALL', x: startX + 30, y: GROUND_Y, vxExtra: 52, hp: 1 });
+        coins.push({ x: startX + 30, y: GROUND_Y - 88, value: 200, phase: 0 });
+        coins.push({ x: startX + 64, y: GROUND_Y - 88, value: 200, phase: 0.5 });
+        gameState.speechBubble = { text: '조심해!', timer: 1.25 };
+    } else {
+        // Twin Snowmen Smash Combo Opportunity!
+        obstacles.push({ type: 'SNOWMAN', x: startX + 20, y: GROUND_Y, hp: 1 });
+        obstacles.push({ type: 'SNOWMAN', x: startX + 95, y: GROUND_Y, hp: 1 });
+        for (let i = 0; i < 3; i++) {
+            coins.push({ x: startX + 20 + i * 38, y: GROUND_Y - 92, value: 200, phase: i });
+        }
+    }
+}
+
+/* ============================================================================
+ * 8. MAIN UPDATE LOOP
+ * ============================================================================ */
+function update(dt) {
+    gameState.time += dt;
+
+    if (gameState.shakeTimer > 0) {
+        gameState.shakeTimer = Math.max(0, gameState.shakeTimer - dt);
+    }
+    if (gameState.invincibleTimer > 0) {
+        gameState.invincibleTimer = Math.max(0, gameState.invincibleTimer - dt);
+    }
+    if (gameState.attackCooldown > 0) {
+        gameState.attackCooldown = Math.max(0, gameState.attackCooldown - dt);
+    }
+    if (gameState.skillActiveTimer > 0) {
+        gameState.skillActiveTimer = Math.max(0, gameState.skillActiveTimer - dt);
+    }
+    if (party.attackAnim > 0) {
+        party.attackAnim = Math.max(0, party.attackAnim - dt);
+    }
+    if (gameState.comboTimer > 0) {
+        gameState.comboTimer -= dt;
+        if (gameState.comboTimer <= 0) gameState.combo = 0;
+    }
+    if (gameState.speechBubble) {
+        gameState.speechBubble.timer -= dt;
+        if (gameState.speechBubble.timer <= 0) gameState.speechBubble = null;
+    }
+
+    // Continuous Falling Snow Particles
+    for (const s of snowParticles) {
+        s.y += s.vy * dt;
+        s.x += (s.vx + Math.sin(gameState.time * 2 + s.wobble) * 10) * dt;
+        if (s.y > PLAY_H) { s.y = -4; s.x = Math.random() * W; }
+        if (s.x < -5) s.x = W + 4;
+    }
+
+    // Sawtooth Curtain Wipe Transition (Title -> Stage 1)
+    if (gameState.phase === 'WIPE') {
+        gameState.wipeProgress += dt * 2.1;
+        if (gameState.wipeMode === 'IN' && gameState.wipeProgress >= 1) {
+            initNewRun();
+            gameState.wipeMode = 'OUT';
+            gameState.wipeProgress = 0;
+            audio.playBGM('STAGE1');
+        } else if (gameState.wipeMode === 'OUT' && gameState.wipeProgress >= 1) {
+            gameState.phase = 'STAGE1';
+        }
+        return;
+    }
+
+    if (gameState.phase === 'TITLE' || gameState.phase === 'GAMEOVER') return;
+
+    // Update Lead Character Jump Physics & Follower History Buffer
+    party.vy += 1180 * dt;
+    party.y += party.vy * dt;
+    if (party.y >= GROUND_Y) {
+        party.y = GROUND_Y;
+        party.vy = 0;
+        party.jumpsUsed = 0;
+    }
+    party.history.unshift({ y: party.y, vy: party.vy });
+    if (party.history.length > 32) party.history.pop();
+
+    // Update Floating Score Popups & Sparks
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 260 * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update Player Attack Projectiles
+    for (let i = playerProjectiles.length - 1; i >= 0; i--) {
+        const proj = playerProjectiles[i];
+        proj.x += proj.vx * dt;
+        proj.y += proj.vy * dt;
+        proj.life -= dt;
+        if (proj.life <= 0 || proj.x > W + 40) {
+            playerProjectiles.splice(i, 1);
+            continue;
+        }
+
+        // Hit Stage 1 Obstacles
+        let consumed = false;
+        for (let j = obstacles.length - 1; j >= 0; j--) {
+            const obs = obstacles[j];
+            if (Math.abs(proj.x - obs.x) < 28 && Math.abs(proj.y - (obs.y - 24)) < 34) {
+                obstacles.splice(j, 1);
+                audio.sfxHitEnemy();
+                spawnHitExplosion(obs.x, obs.y - 22, 12);
+                addCombo();
+                addScore(200, obs.x, obs.y - 38, '#a7f3d0');
+                consumed = true;
+                break;
+            }
+        }
+        if (consumed) {
+            if (proj.type !== 'RAINBOW_STAR') playerProjectiles.splice(i, 1);
+            continue;
+        }
+
+        // Clash with Boss Ice Projectiles
+        for (let j = bossProjectiles.length - 1; j >= 0; j--) {
+            const bp = bossProjectiles[j];
+            if (bp.destructible && Math.hypot(proj.x - bp.x, proj.y - bp.y) < bp.r + 16) {
+                bp.hp -= proj.dmg;
+                spawnHitExplosion(bp.x, bp.y, 5);
+                if (bp.hp <= 0) {
+                    bossProjectiles.splice(j, 1);
+                    audio.sfxHitEnemy();
+                    addCombo();
+                    addScore(200, bp.x, bp.y, '#67e8f9');
+                }
+                consumed = true;
+                break;
+            }
+        }
+        if (consumed) {
+            if (proj.type !== 'RAINBOW_STAR') playerProjectiles.splice(i, 1);
+            continue;
+        }
+
+        // Hit Giant Ice Yeti Boss!
+        if (gameState.phase === 'BOSS' && boss.active && boss.state !== 'DEFEATED') {
+            if (proj.x > boss.x - 62 && proj.x < boss.x + 50 && proj.y > boss.y - 195) {
+                boss.hp -= proj.dmg;
+                boss.hitFlash = 0.08;
+                audio.sfxHitEnemy();
+                addCombo();
+                spawnHitExplosion(proj.x, proj.y, 10);
+                addScore(50, boss.x - 45 + (Math.random() * 24 - 12), proj.y - 10, '#fde047');
+                triggerScreenShake(3, 0.08);
+                playerProjectiles.splice(i, 1);
+
+                if (boss.hp <= 0) {
+                    boss.hp = 0;
+                    defeatBossAndWin();
+                }
+            }
+        }
+    }
+
+    // Coin Collection (Any of the 4 cute heroes can pick up coins!)
+    for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        if (gameState.phase === 'STAGE1') {
+            c.x -= gameState.scrollSpeed * dt;
+        }
+        if (c.x < -30) {
+            coins.splice(i, 1);
+            continue;
+        }
+        let picked = false;
+        for (const m of party.members) {
+            const mx = party.leadX + m.offsetX;
+            const hist = party.history[Math.min(m.jumpDelay, party.history.length - 1)];
+            const my = (hist ? hist.y : party.y) - 24;
+            if (Math.hypot(c.x - mx, c.y - my) < 28) {
+                picked = true;
+                break;
+            }
+        }
+        if (picked) {
+            audio.sfxCoin();
+            addCombo();
+            addScore(c.value, party.leadX - 160, party.y - 54, '#ffffff');
+            spawnHitExplosion(c.x, c.y, 5);
+            coins.splice(i, 1);
+        }
+    }
+
+    // ---------------- PHASE: STAGE 1 RUNNING ----------------
+    if (gameState.phase === 'STAGE1') {
+        gameState.stageDistance += gameState.scrollSpeed * dt;
+        gameState.skillGauge = Math.min(100, gameState.skillGauge + dt * 3.5);
+
+        if (gameState.stageDistance >= nextSpawnDist && gameState.stageDistance < gameState.stageGoal - 260) {
+            spawnStageWave();
+            nextSpawnDist += 215 + Math.random() * 65;
+        }
+
+        // Update Obstacles
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            const obs = obstacles[i];
+            obs.x -= (gameState.scrollSpeed + (obs.vxExtra || 0)) * dt;
+            if (obs.x < -40) {
+                obstacles.splice(i, 1);
+                continue;
+            }
+            // Collision check against lead character
+            if (Math.abs(obs.x - party.leadX) < 22 && party.y > GROUND_Y - 30) {
+                obstacles.splice(i, 1);
+                hurtPlayer();
+            }
+        }
+
+        // Reached the Estate Gate -> Trigger BOSS ENCOUNTER!
+        if (gameState.stageDistance >= gameState.stageGoal) {
+            obstacles = [];
+            gameState.phase = 'BOSS_INTRO';
+            gameState.bossIntroTimer = 2.4;
+            party.leadX = 205; // Step back slightly to give Boss room on the right!
+            boss.active = true;
+            boss.x = 430;
+            boss.hp = boss.maxHp;
+            boss.state = 'ENTER';
+            audio.sfxWarning();
+            audio.playBGM('BOSS');
+            gameState.speechBubble = { text: '조심해!', timer: 2.0 };
+        }
+    }
+
+    // ---------------- PHASE: BOSS INTRO ----------------
+    else if (gameState.phase === 'BOSS_INTRO') {
+        boss.x += (boss.targetX - boss.x) * Math.min(1, dt * 3.2);
+        gameState.bossIntroTimer -= dt;
+        if (gameState.bossIntroTimer <= 0) {
+            boss.x = boss.targetX;
+            boss.state = 'IDLE';
+            boss.stateTimer = 0.8;
+            gameState.phase = 'BOSS';
+        }
+    }
+
+    // ---------------- PHASE: GIANT ICE YETI BOSS BATTLE ----------------
+    else if (gameState.phase === 'BOSS') {
+        gameState.skillGauge = Math.min(100, gameState.skillGauge + dt * 5);
+        if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+
+        boss.stateTimer -= dt;
+        if (boss.state === 'IDLE' && boss.stateTimer <= 0) {
+            boss.attackCount++;
+            if (boss.attackCount % 3 === 0) {
+                boss.state = 'WINDUP_SLAM';
+                boss.stateTimer = 0.85;
+                gameState.speechBubble = { text: '점프해!', timer: 1.1 };
+            } else {
+                boss.state = 'WINDUP_BALL';
+                boss.stateTimer = 0.75;
+                if (Math.random() < 0.5) gameState.speechBubble = { text: '조심해!', timer: 1.1 };
+            }
+        } else if (boss.state === 'WINDUP_BALL' && boss.stateTimer <= 0) {
+            // Hurl glowing cyan Giant Ice Ball!
+            const highShot = Math.random() < 0.35;
+            bossProjectiles.push({
+                type: 'ICE_ORB',
+                x: boss.x - 68,
+                y: highShot ? GROUND_Y - 72 : GROUND_Y - 26,
+                vx: -205,
+                r: 20,
+                hp: 120,
+                destructible: true
+            });
+            // Drop occasional bonus coin!
+            if (Math.random() < 0.65) {
+                coins.push({
+                    x: 90 + Math.random() * 120,
+                    y: GROUND_Y - 85 - Math.random() * 35,
+                    value: 200,
+                    phase: Math.random()
+                });
+            }
+            audio.sfxAttack();
+            boss.state = 'IDLE';
+            boss.stateTimer = 1.15;
+        } else if (boss.state === 'WINDUP_SLAM' && boss.stateTimer <= 0) {
+            // Ground Ice Shockwave!
+            triggerScreenShake(7, 0.25);
+            audio.sfxHitEnemy();
+            bossProjectiles.push({
+                type: 'ICE_WAVE',
+                x: boss.x - 56,
+                y: GROUND_Y - 12,
+                vx: -250,
+                r: 15,
+                hp: 999,
+                destructible: false
+            });
+            boss.state = 'IDLE';
+            boss.stateTimer = 1.35;
+        }
+
+        // Update Boss Projectiles
+        for (let i = bossProjectiles.length - 1; i >= 0; i--) {
+            const bp = bossProjectiles[i];
+            bp.x += bp.vx * dt;
+            if (bp.x < -40) {
+                bossProjectiles.splice(i, 1);
+                continue;
+            }
+            if (Math.abs(bp.x - party.leadX) < bp.r + 12 && Math.abs(bp.y - (party.y - 20)) < bp.r + 14) {
+                bossProjectiles.splice(i, 1);
+                hurtPlayer();
+            }
+        }
+    }
+
+    // ---------------- PHASE: VICTORY & FIREWORKS ----------------
+    else if (gameState.phase === 'VICTORY') {
+        // Spawn celebratory pixel fireworks!
+        if (Math.random() < dt * 3.5) {
+            const fx = 55 + Math.random() * (W - 110);
+            const fy = 75 + Math.random() * 145;
+            const fwColors = ['#ff4d8d', '#22d3ee', '#fde047', '#4ade80', '#c084fc'];
+            const col = fwColors[Math.floor(Math.random() * fwColors.length)];
+            audio.sfxFirework();
+            const rays = [];
+            for (let r = 0; r < 20; r++) {
+                const ang = (Math.PI * 2 * r) / 20;
+                rays.push({ ang, speed: 55 + Math.random() * 45 });
+            }
+            fireworks.push({ x: fx, y: fy, color: col, age: 0, maxAge: 1.05, rays });
+        }
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+            fireworks[i].age += dt;
+            if (fireworks[i].age >= fireworks[i].maxAge) fireworks.splice(i, 1);
+        }
+
+        // Falling colorful confetti!
+        if (confetti.length < 55) {
+            const cCols = ['#fb7185', '#38bdf8', '#facc15', '#4ade80', '#ffffff'];
+            confetti.push({
+                x: Math.random() * W,
+                y: -10,
+                vy: 55 + Math.random() * 55,
+                vx: (Math.random() - 0.5) * 40,
+                color: cCols[Math.floor(Math.random() * cCols.length)]
+            });
+        }
+        for (const cf of confetti) {
+            cf.y += cf.vy * dt;
+            cf.x += (cf.vx + Math.sin(gameState.time * 5 + cf.y * 0.05) * 20) * dt;
+            if (cf.y > PLAY_H) { cf.y = -6; cf.x = Math.random() * W; }
+        }
+    }
+}
+
+function defeatBossAndWin() {
+    boss.state = 'DEFEATED';
+    bossProjectiles = [];
+    playerProjectiles = [];
+    triggerScreenShake(10, 0.5);
+    spawnHitExplosion(boss.x - 10, boss.y - 95, 38);
+
+    if (!gameState.victoryBonusApplied) {
+        gameState.victoryBonusApplied = true;
+        const clearBonus = 5000 + gameState.lives * 1000;
+        gameState.score += clearBonus;
+        saveHighScore(gameState.score);
+    }
+
+    party.leadX = 278;
+    party.y = GROUND_Y;
+    gameState.speechBubble = { text: '해냈다!', timer: 2.8 };
+    gameState.phase = 'VICTORY';
+    audio.playBGM('VICTORY');
+}
+
+/* ============================================================================
+ * 9. MAIN RENDER PIPELINE
+ * ============================================================================ */
+function drawTitleLogoAndPrompt() {
+    // 1. ★ 실바니안 ★ (Vibrant Pink-Gold Pixel Gradient Logo)
+    const pinkGoldGrad = ctx.createLinearGradient(0, 48, 0, 96);
+    pinkGoldGrad.addColorStop(0, '#fff1f2');
+    pinkGoldGrad.addColorStop(0.35, '#fb7185');
+    pinkGoldGrad.addColorStop(0.75, '#f97316');
+    pinkGoldGrad.addColorStop(1, '#fde047');
+
+    drawPixelStar(56, 76, 13, '#fde047', '#9a3412');
+    drawPixelStar(W - 56, 76, 13, '#fde047', '#9a3412');
+    drawPixelText('실바니안', W / 2, 76, 38, pinkGoldGrad, '#2e1065', 'center', 'ko');
+
+    // 2. 윈터 어드벤처 (Icy Cyan-Blue Pixel Gradient Logo)
+    const iceGrad = ctx.createLinearGradient(0, 108, 0, 152);
+    iceGrad.addColorStop(0, '#ffffff');
+    iceGrad.addColorStop(0.45, '#67e8f9');
+    iceGrad.addColorStop(1, '#0284c7');
+    drawPixelText('윈터 어드벤처', W / 2, 128, 36, iceGrad, '#0c4a6e', 'center', 'ko');
+
+    // Blinking ▶ START 버튼을 누르세요
+    if (Math.floor(gameState.time * 2.4) % 2 === 0) {
+        drawPixelText('▶ START 버튼을 누르세요', W / 2, 186, 15, '#ffffff', '#0f172a', 'center', 'ko');
+    }
+}
+
+function drawProjectilesAndEffects() {
+    // Player Projectiles
+    for (const p of playerProjectiles) {
+        const px = Math.round(p.x);
+        const py = Math.round(p.y);
+        if (p.type === 'SLASH_RED') {
+            // Santa Cat bright red crescent arc!
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(px, py, 18, -0.9, 0.9);
+            ctx.stroke();
+            ctx.strokeStyle = '#fecdd3';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px + 2, py, 16, -0.7, 0.7);
+            ctx.stroke();
+        } else if (p.type === 'STAR_GREEN') {
+            drawPixelStar(px, py, 8, '#4ade80', '#14532d');
+        } else if (p.type === 'GOLD_CHARGE') {
+            drawPixelStar(px, py, 9, '#fde047', '#b45309');
+        } else if (p.type === 'RAINBOW_STAR') {
+            const cols = ['#fb7185', '#fde047', '#4ade80', '#38bdf8'];
+            drawPixelStar(px, py, 9, cols[Math.floor(gameState.time * 20 + px) % cols.length], '#1e1b4b');
+        }
+    }
+
+    // Boss Ice Projectiles
+    for (const bp of bossProjectiles) {
+        const bx = Math.round(bp.x);
+        const by = Math.round(bp.y);
+        if (bp.type === 'ICE_ORB') {
+            pxCircle(bx, by, bp.r + 3, 'rgba(56, 189, 248, 0.35)');
+            pxCircle(bx, by, bp.r, '#38bdf8');
+            pxCircle(bx, by, bp.r - 5, '#bae6fd');
+            pxCircle(bx - 3, by - 3, bp.r - 11, '#ffffff');
+        } else {
+            // Ground Ice Shockwave Spikes
+            for (let s = 0; s < 3; s++) {
+                const sx = bx + s * 10;
+                pxRect(sx - 5, GROUND_Y - 28 + s * 5, 10, 28 - s * 5, '#38bdf8');
+                pxRect(sx - 3, GROUND_Y - 24 + s * 5, 5, 22 - s * 5, '#e0f2fe');
+            }
+        }
+    }
+
+    // Explosion Sparks
+    for (const pt of particles) {
+        pxRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size, pt.color);
+    }
+
+    // Floating Score Texts (+100, +200)
+    for (const ft of floatingTexts) {
+        drawPixelText(ft.text, ft.x, ft.y, 13, ft.color, '#0f172a', 'center', 'en');
+    }
+}
+
+function drawSawtoothCurtainWipe() {
+    if (gameState.phase !== 'WIPE') return;
+    const teeth = 14;
+    const toothH = PLAY_H / teeth;
+    ctx.fillStyle = '#07090f';
+
+    for (let i = 0; i < teeth; i++) {
+        const y = i * toothH;
+        if (gameState.wipeMode === 'IN') {
+            const w = gameState.wipeProgress * (W + 48);
+            ctx.beginPath();
+            ctx.moveTo(W, y);
+            ctx.lineTo(W - w, y + toothH / 2);
+            ctx.lineTo(W, y + toothH);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillRect(W - Math.max(0, w - 36), y, Math.max(0, w - 36), toothH + 1);
+        } else {
+            const w = (1 - gameState.wipeProgress) * (W + 48);
+            ctx.fillRect(0, y, Math.max(0, w - 36), toothH + 1);
+            ctx.beginPath();
+            ctx.moveTo(Math.max(0, w - 36), y);
+            ctx.lineTo(w, y + toothH / 2);
+            ctx.lineTo(Math.max(0, w - 36), y + toothH);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+}
+
+function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.save();
+    // Apply arcade hit screen-shake
+    if (gameState.shakeTimer > 0) {
+        const sx = (Math.random() * 2 - 1) * gameState.shakeMag;
+        const sy = (Math.random() * 2 - 1) * gameState.shakeMag;
+        ctx.translate(Math.round(sx), Math.round(sy));
+    }
+
+    // Clip gameplay viewport above HUD
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, PLAY_H);
+    ctx.clip();
+
+    if (gameState.phase === 'TITLE' || (gameState.phase === 'WIPE' && gameState.wipeMode === 'IN')) {
+        drawTitleBackground();
+        // Snowfall on Title Screen
+        for (const s of snowParticles) {
+            pxRect(s.x, s.y, s.r, s.r, '#ffffff');
+        }
+        drawTitleLogoAndPrompt();
+    } else {
+        // STAGE 1, BOSS, VICTORY, GAMEOVER
+        drawVillageBackground();
+
+        // Victory Fireworks in Night Sky
+        if (gameState.phase === 'VICTORY') {
+            for (const fw of fireworks) {
+                const p = fw.age / fw.maxAge;
+                for (const r of fw.rays) {
+                    const dist = r.speed * p;
+                    const rx = fw.x + Math.cos(r.ang) * dist;
+                    const ry = fw.y + Math.sin(r.ang) * dist + p * p * 18;
+                    pxRect(rx - 1, ry - 1, 3, 3, fw.color);
+                    pxRect(fw.x + Math.cos(r.ang) * dist * 0.65, fw.y + Math.sin(r.ang) * dist * 0.65, 2, 2, '#ffffff');
+                }
+            }
+        }
+
+        // Coins & Obstacles
+        for (const c of coins) drawCoin(c);
+        for (const obs of obstacles) drawObstacle(obs);
+
+        // Giant Ice Yeti Boss
+        if (boss.active) {
+            drawIceYetiBoss();
+        }
+
+        // Draw the 4 Cute Hero Party Members!
+        const celebrating = gameState.phase === 'VICTORY';
+        party.members.forEach((m, idx) => {
+            let drawX = party.leadX + m.offsetX;
+            let footY = party.y;
+            let jumping = false;
+
+            if (celebrating) {
+                // Evenly spaced front-and-center celebratory lineup!
+                const spacing = [56, 136, 218, 298];
+                drawX = spacing[idx];
+                footY = GROUND_Y;
+            } else {
+                const frame = party.history[Math.min(m.jumpDelay, party.history.length - 1)];
+                footY = frame ? frame.y : party.y;
+                jumping = footY < GROUND_Y - 2;
+            }
+
+            drawHeroMember(
+                m.id,
+                drawX,
+                footY,
+                gameState.time + idx * 0.35,
+                jumping,
+                party.attackAnim > 0,
+                celebrating
+            );
+        });
+
+        // Cute Speech Bubble ("조심해!", "해냈다!")
+        if (gameState.speechBubble) {
+            const bx = celebrating ? W / 2 : Math.max(66, Math.min(W - 66, party.leadX - 36));
+            const by = celebrating ? GROUND_Y - 82 : party.y - 78;
+            pxRect(bx - 36, by - 22, 72, 22, '#0f172a');
+            pxRect(bx - 34, by - 20, 68, 18, '#ffffff');
+            pxRect(bx - 4, by, 8, 4, '#ffffff');
+            ctx.fillStyle = '#0f172a';
+            ctx.font = "bold 11px 'Galmuri11', sans-serif";
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(gameState.speechBubble.text, Math.round(bx), Math.round(by - 11));
+        }
+
+        // Player & Boss Projectiles + Sparks + Score Popups
+        drawProjectilesAndEffects();
+
+        // Foreground Snowfall
+        for (const s of snowParticles) {
+            pxRect(s.x, s.y, s.r, s.r, '#ffffff');
+        }
+
+        // Victory Falling Confetti
+        if (gameState.phase === 'VICTORY') {
+            for (const cf of confetti) {
+                pxRect(cf.x, cf.y, 4, 3, cf.color);
+            }
+        }
+
+        // ---------------- PHASE UI OVERLAYS ----------------
+        if (gameState.phase === 'STAGE1') {
+            drawPixelText('STAGE 1', W / 2, 42, 16, '#ffffff', '#0f172a', 'center', 'en');
+
+            // Subtle Stage Progress Bar to Boss Gate
+            const progW = 120;
+            const progX = (W - progW) / 2;
+            const progY = 60;
+            const ratio = Math.min(1, gameState.stageDistance / gameState.stageGoal);
+            pxRect(progX - 2, progY - 2, progW + 4, 8, '#0f172a');
+            pxRect(progX, progY, progW, 4, '#334155');
+            pxRect(progX, progY, Math.floor(progW * ratio), 4, '#38bdf8');
+            pxCircle(progX + Math.floor(progW * ratio), progY + 2, 4, '#fde047');
+
+            // Top-right Combo Counter (matches video!)
+            if (gameState.combo >= 2) {
+                drawPixelText(`${gameState.combo * 100}`, W - 18, 34, 13, '#ffffff', '#0f172a', 'right', 'en');
+                drawPixelText(`${gameState.combo} COMBO`, W - 18, 52, 10, '#fde047', '#0f172a', 'right', 'en');
+            }
+        }
+        else if (gameState.phase === 'BOSS_INTRO') {
+            // Pulsing Red Warning Vignette on Screen Edges
+            const warnAlpha = 0.22 + Math.abs(Math.sin(gameState.time * 10)) * 0.28;
+            ctx.fillStyle = `rgba(220, 38, 38, ${warnAlpha})`;
+            ctx.fillRect(0, 0, W, 14);
+            ctx.fillRect(0, PLAY_H - 14, W, 14);
+            ctx.fillRect(0, 0, 12, PLAY_H);
+            ctx.fillRect(W - 12, 0, 12, PLAY_H);
+
+            drawBossHealthBar();
+
+            // BOSS ENCOUNTER Banner
+            pxRect(16, 178, W - 32, 74, 'rgba(9, 13, 24, 0.78)');
+            pxRect(16, 178, W - 32, 3, '#f59e0b');
+            pxRect(16, 249, W - 32, 3, '#f59e0b');
+            drawPixelText('BOSS ENCOUNTER', W / 2, 200, 15, '#fbbf24', '#451a03', 'center', 'en');
+            drawPixelText('보스를 물리쳐라!', W / 2, 230, 18, '#fde047', '#451a03', 'center', 'ko');
+        }
+        else if (gameState.phase === 'BOSS') {
+            drawBossHealthBar();
+            if (gameState.combo >= 2) {
+                drawPixelText(`${gameState.combo} COMBO!`, W - 18, 86, 10, '#fde047', '#0f172a', 'right', 'en');
+            }
+        }
+        else if (gameState.phase === 'VICTORY') {
+            // Celebratory 승리! / VICTORY! Logo
+            const winGrad = ctx.createLinearGradient(0, 165, 0, 225);
+            winGrad.addColorStop(0, '#fff1f2');
+            winGrad.addColorStop(0.45, '#ec4899');
+            winGrad.addColorStop(1, '#facc15');
+            drawPixelText('승리!', W / 2, 198, 52, winGrad, '#3b0764', 'center', 'ko');
+
+            const vicGrad = ctx.createLinearGradient(0, 242, 0, 268);
+            vicGrad.addColorStop(0, '#fef08a');
+            vicGrad.addColorStop(1, '#ea580c');
+            drawPixelText('VICTORY!', W / 2, 256, 20, vicGrad, '#431407', 'center', 'en');
+
+            // High Score & Golden CLEAR! Banner
+            drawPixelText(`HIGH SCORE: ${highScore}`, W / 2, 528, 12, '#fef08a', '#0f172a', 'center', 'en');
+
+            pxRect(24, 544, W - 48, 34, '#78350f');
+            pxRect(26, 546, W - 52, 30, '#f59e0b');
+            pxRect(28, 548, W - 56, 12, '#fde047');
+            drawPixelText('CLEAR!', W / 2, 562, 18, '#fffbeb', '#78350f', 'center', 'en');
+
+            if (Math.floor(gameState.time * 2.5) % 2 === 0) {
+                drawPixelText('▶ 터치 또는 SPACE로 다시 플레이', W / 2, 300, 12, '#ffffff', '#0f172a', 'center', 'ko');
+            }
+        }
+        else if (gameState.phase === 'GAMEOVER') {
+            ctx.fillStyle = 'rgba(9, 13, 24, 0.78)';
+            ctx.fillRect(0, 0, W, PLAY_H);
+
+            drawPixelText('GAME OVER', W / 2, 220, 24, '#fb7185', '#4c0519', 'center', 'en');
+            drawPixelText('다시 도전해 보세요!', W / 2, 262, 16, '#f8fafc', '#0f172a', 'center', 'ko');
+            drawPixelText(`SCORE: ${gameState.score}`, W / 2, 302, 13, '#fde047', '#0f172a', 'center', 'en');
+
+            pxRect(66, 336, W - 132, 40, '#0284c7');
+            pxRect(68, 338, W - 136, 36, '#38bdf8');
+            drawPixelText('🔄 다시 시작 (SPACE)', W / 2, 356, 13, '#ffffff', '#0c4a6e', 'center', 'ko');
+        }
+    }
+
+    // Retro Jagged Curtain Wipe Overlay
+    drawSawtoothCurtainWipe();
+
+    ctx.restore(); // End PLAY_H clip
+
+    // Always-visible Bottom Stone Arcade HUD
+    drawPersistentArcadeHUD();
+
+    ctx.restore(); // End Screen Shake
+}
+
+/* ============================================================================
+ * 10. INPUT BINDINGS (KEYBOARD + CANVAS TOUCH + EXTERNAL ARCADE DECK)
+ * ============================================================================ */
+let isHelpOpen = false;
+
+window.addEventListener('keydown', (e) => {
+    if (isHelpOpen) {
+        if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') {
+            toggleHelpModal(false);
+        }
+        return;
+    }
+
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        if (!e.repeat) handleJump();
+    } else if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'Enter') {
+        e.preventDefault();
+        handleAttack();
+    } else if (e.code === 'KeyX' || e.code === 'KeyK') {
+        e.preventDefault();
+        handleSkill();
+    }
+});
+
+// Direct Canvas Touch / Mouse Interaction
+canvas.addEventListener('pointerdown', (e) => {
+    if (isHelpOpen) return;
+    e.preventDefault();
+
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * W;
+    const cy = ((e.clientY - rect.top) / rect.height) * H;
+
+    if (gameState.phase === 'TITLE') {
+        startGameFromTitle();
+        return;
+    }
+    if (gameState.phase === 'VICTORY' || gameState.phase === 'GAMEOVER') {
+        handleJump();
+        return;
+    }
+
+    // Check if user tapped the bottom-left Animal Skill Badge on the canvas
+    if (cx >= 6 && cx <= 62 && cy >= PLAY_H - 58 && cy <= PLAY_H && gameState.skillGauge >= 100) {
+        handleSkill();
+        return;
+    }
+
+    // Left half of screen = Jump, Right half = Attack
+    if (cx < W * 0.5) {
+        handleJump();
+    } else {
+        handleAttack();
+    }
+});
+
+// Tactile Arcade Control Deck Buttons
+function bindArcadeButton(btnId, actionFn) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (isHelpOpen) return;
+        btn.classList.add('pressed');
+        actionFn();
+    });
+    const clearPress = () => btn.classList.remove('pressed');
+    btn.addEventListener('pointerup', clearPress);
+    btn.addEventListener('pointerleave', clearPress);
+    btn.addEventListener('pointercancel', clearPress);
+}
+
+bindArcadeButton('btnJump', handleJump);
+bindArcadeButton('btnAttack', handleAttack);
+bindArcadeButton('btnSkill', handleSkill);
+
+// Top Floating Mute & Help Buttons
+const muteBtn = document.getElementById('muteBtn');
+muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const muted = audio.toggleMute();
+    muteBtn.textContent = muted ? '🔇 음소거' : '🔊 BGM';
+});
+
+const helpModal = document.getElementById('helpModal');
+function toggleHelpModal(show) {
+    isHelpOpen = show;
+    if (show) helpModal.classList.remove('hidden');
+    else helpModal.classList.add('hidden');
+}
+
+document.getElementById('helpBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleHelpModal(!isHelpOpen);
+});
+document.getElementById('closeHelpBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleHelpModal(false);
+});
+
+/* ============================================================================
+ * 11. START GAME LOOP ON WINDOW LOAD
+ * ============================================================================ */
+let lastFrameTime = 0;
+
+function gameLoop(timestamp) {
+    if (!lastFrameTime) lastFrameTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+    lastFrameTime = timestamp;
+
+    if (!isHelpOpen) {
+        update(dt);
+    }
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = function () {
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
