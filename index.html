@@ -189,6 +189,73 @@
                 font-size: 12px;
             }
         }
+        /* Self-contained Help Modal Styles (No external CDN dependency) */
+        .help-modal {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            background: rgba(5, 8, 18, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .help-modal.hidden {
+            display: none !important;
+        }
+        .help-card {
+            background: #0f172a;
+            border: 2px solid #22d3ee;
+            border-radius: 14px;
+            padding: 18px;
+            max-width: 300px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+        }
+        .help-title {
+            color: #fcd34d;
+            font-size: 15px;
+            font-weight: bold;
+            margin: 0 0 12px 0;
+        }
+        .help-list {
+            font-size: 12px;
+            color: #e2e8f0;
+            text-align: left;
+            line-height: 1.65;
+            margin-bottom: 14px;
+        }
+        .help-list p {
+            margin: 0 0 8px 0;
+        }
+        .kbd-chip {
+            background: #334155;
+            border: 1px solid #64748b;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #fff;
+        }
+        .help-close-btn {
+            width: 100%;
+            padding: 9px 0;
+            background: #0891b2;
+            color: #fff;
+            border: 1px solid #67e8f9;
+            border-radius: 8px;
+            font-family: var(--pixel-font-ko);
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .help-close-btn:hover {
+            background: #06b6d4;
+        }
+        .key-sub {
+            font-size: 10px;
+            opacity: 0.85;
+        }
     </style>
 </head>
 <body>
@@ -207,16 +274,16 @@
         <div class="crt-vignette"></div>
 
         <!-- Custom Help Modal Overlay (No alert!) -->
-        <div id="helpModal" class="hidden absolute inset-0 z-30 bg-black/80 flex items-center justify-center p-5">
-            <div class="bg-slate-900 border-2 border-cyan-400 rounded-xl p-5 max-w-xs w-full text-center shadow-2xl">
-                <h3 class="text-amber-300 text-base font-bold mb-3">🎄 게임 조작 가이드 🎄</h3>
-                <div class="text-xs text-slate-200 space-y-2.5 text-left leading-relaxed mb-4">
-                    <p>🦌 <span class="text-sky-300 font-bold">점프 (2단 점프):</span> <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">Space</kbd> / <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">↑</kbd> / 점프 버튼</p>
-                    <p>⚔️ <span class="text-rose-300 font-bold">공격 (눈사람/보스 타격):</span> <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">Z</kbd> / <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">J</kbd> / 공격 버튼</p>
-                    <p>🌟 <span class="text-amber-300 font-bold">팀 필살기:</span> 게이지 100%일 때 <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">X</kbd> / <kbd class="bg-slate-700 px-1.5 py-0.5 rounded">K</kbd> 또는 화면 좌측 하단 캐릭터 배지 터치!</p>
-                    <p class="text-emerald-300 pt-1">💡 팁: 눈덩이와 심술 눈사람은 점프로 피하거나 공격으로 부수면 콤보 점수가 올라갑니다!</p>
+        <div id="helpModal" class="help-modal hidden">
+            <div class="help-card">
+                <h3 class="help-title">🎄 게임 조작 가이드 🎄</h3>
+                <div class="help-list">
+                    <p>🦌 <strong style="color:#7dd3fc;">점프 (2단 점프):</strong> <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">↑</kbd> / 점프 버튼</p>
+                    <p>⚔️ <strong style="color:#fda4af;">공격 (눈사람/보스 타격):</strong> <kbd class="kbd-chip">Z</kbd> / <kbd class="kbd-chip">J</kbd> / 공격 버튼</p>
+                    <p>🌟 <strong style="color:#fcd34d;">팀 필살기:</strong> 게이지 100%일 때 <kbd class="kbd-chip">X</kbd> / <kbd class="kbd-chip">K</kbd> 또는 화면 좌측 하단 캐릭터 배지 터치!</p>
+                    <p style="color:#6ee7b7; padding-top:4px;">💡 팁: 눈덩이와 심술 눈사람은 점프로 피하거나 공격으로 부수면 콤보 점수가 올라갑니다!</p>
                 </div>
-                <button id="closeHelpBtn" class="w-full py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-bold text-xs border border-cyan-300">확인 (닫기)</button>
+                <button id="closeHelpBtn" class="help-close-btn">확인 (닫기)</button>
             </div>
         </div>
     </div>
@@ -225,11 +292,11 @@
     <div class="control-deck" id="controlDeck">
         <button id="btnJump" class="arcade-btn btn-jump">
             <span>⬆️ 점프</span>
-            <span class="text-[10px] opacity-80 hidden sm:inline">(SPACE)</span>
+            <span class="key-sub">(SPACE)</span>
         </button>
         <button id="btnAttack" class="arcade-btn btn-atk">
             <span>⚔️ 공격</span>
-            <span class="text-[10px] opacity-80 hidden sm:inline">(Z)</span>
+            <span class="key-sub">(Z)</span>
         </button>
         <button id="btnSkill" class="arcade-btn btn-skill disabled">
             <span>🌟 필살기</span>
@@ -375,6 +442,9 @@ class ChiptuneAudio {
         this.playNoise(0.06, 0.05);
     }
     sfxHitEnemy() {
+        const now = performance.now();
+        if (this.lastHitTime && now - this.lastHitTime < 45) return;
+        this.lastHitTime = now;
         this.playNoise(0.11, 0.11);
         this.playTone(190, 0.1, 'square', 0.09, 90);
     }
@@ -1789,6 +1859,7 @@ function update(dt) {
     // Update Player Attack Projectiles
     for (let i = playerProjectiles.length - 1; i >= 0; i--) {
         const proj = playerProjectiles[i];
+        if (!proj) continue;
         proj.x += proj.vx * dt;
         proj.y += proj.vy * dt;
         proj.life -= dt;
@@ -1852,6 +1923,7 @@ function update(dt) {
                 if (boss.hp <= 0) {
                     boss.hp = 0;
                     defeatBossAndWin();
+                    break;
                 }
             }
         }
@@ -2502,10 +2574,14 @@ function gameLoop(timestamp) {
     const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
     lastFrameTime = timestamp;
 
-    if (!isHelpOpen) {
-        update(dt);
+    try {
+        if (!isHelpOpen) {
+            update(dt);
+        }
+        render();
+    } catch (err) {
+        console.error('Game loop error recovered:', err);
     }
-    render();
 
     requestAnimationFrame(gameLoop);
 }
