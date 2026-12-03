@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 실바니안 윈터 어드벤처 - 16-Bit Retro Arcade (루돌푸들 & 산타 실바니안 + 검은 고양이 에디션) -->
+<!-- 실바니안 윈터 어드벤처 - 16-Bit Retro Arcade (루돌푸들 & 산타 실바니안 + 핑크 넥카라 고양이 & 그린치 에디션) -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -36,7 +36,6 @@
             align-items: center;
             justify-content: center;
         }
-        /* Arcade Cabinet Frame */
         .arcade-wrapper {
             position: relative;
             width: 100%;
@@ -75,7 +74,6 @@
             image-rendering: crisp-edges;
             touch-action: none;
         }
-        /* Subtle CRT Scanline Overlay */
         .scanlines {
             pointer-events: none;
             position: absolute;
@@ -99,7 +97,6 @@
             border-radius: 14px;
             z-index: 11;
         }
-        /* Top Floating Mini Toolbar */
         .top-controls {
             position: absolute;
             top: 10px;
@@ -127,7 +124,6 @@
             transform: translateY(2px);
             box-shadow: 0 1px 0 #111827;
         }
-        /* External Arcade Control Bar (for mobile/mouse convenience) */
         .control-deck {
             width: 100%;
             max-width: 460px;
@@ -189,7 +185,6 @@
                 font-size: 12px;
             }
         }
-        /* Self-contained Help Modal Styles (No external CDN dependency) */
         .help-modal {
             position: absolute;
             inset: 0;
@@ -273,15 +268,15 @@
         <div class="scanlines"></div>
         <div class="crt-vignette"></div>
 
-        <!-- Custom Help Modal Overlay (No alert!) -->
+        <!-- Custom Help Modal Overlay -->
         <div id="helpModal" class="help-modal hidden">
             <div class="help-card">
                 <h3 class="help-title">🎄 게임 조작 가이드 🎄</h3>
                 <div class="help-list">
                     <p>🐩 <strong style="color:#7dd3fc;">점프 (2단 점프):</strong> <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">↑</kbd> / 점프 버튼</p>
                     <p>🎁 <strong style="color:#fda4af;">공격 (선물 & 별빛 콤보):</strong> <kbd class="kbd-chip">Z</kbd> / <kbd class="kbd-chip">J</kbd> / 공격 버튼</p>
-                    <p>🌟 <strong style="color:#fcd34d;">팀 필살기:</strong> 게이지 100%일 때 <kbd class="kbd-chip">X</kbd> / <kbd class="kbd-chip">K</kbd> 또는 좌측 하단 루돌푸들 배지 터치!</p>
-                    <p style="color:#6ee7b7; padding-top:4px;">💡 팁: 앞장서는 루돌푸들과 뒤따르는 선물 썰매(산타 실바니안 + 검은 고양이)가 시간차 점프로 함께 달립니다!</p>
+                    <p>🐟 <strong style="color:#f472b6;">10콤보 간식 타임:</strong> 10콤보 달성 시 하늘에서 생선이 떨어져 핑크 넥카라 고양이가 냠냠 먹습니다!</p>
+                    <p>🌟 <strong style="color:#fcd34d;">팀 필살기:</strong> 게이지 100%일 때 <kbd class="kbd-chip">X</kbd> / <kbd class="kbd-chip">K</kbd> 또는 좌측 하단 배지 터치!</p>
                 </div>
                 <button id="closeHelpBtn" class="help-close-btn">확인 (닫기)</button>
             </div>
@@ -308,8 +303,10 @@
 /**
  * ============================================================================
  * 실바니안 윈터 어드벤처 (Sylvanian-inspired Winter Adventure)
- * 16-Bit Retro Vertical Arcade HTML5 Canvas Game
- * Upgraded Party: 앞에는 루돌푸들 (초코 푸들 루돌프) + 뒤에는 선물 가득 산타 실바니안 썰매 & 검은 고양이!
+ * Upgraded:
+ * - 핫핑크 튜브형 넥카라 + 하얀 가슴털 + 초록빛 눈의 검은 고양이
+ * - 10콤보 달성 시 생선이 떨어져 고양이가 입에 물고 먹는 이벤트 + 보너스 점수!
+ * - 최종 보스: 크리스마스 선물을 훔치려는 심술쟁이 그린치(THE GRINCH)!
  * ============================================================================
  */
 
@@ -317,19 +314,17 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
-// Virtual internal resolution (crisp 9:16 pixel art)
 const W = 360;
 const H = 640;
 const HUD_H = 56;
 const PLAY_H = H - HUD_H; // 584
 const GROUND_Y = 516;
 
-// High score persistence
 let highScore = 15000;
 try {
     const saved = localStorage.getItem('winter_adv_highscore');
     if (saved) highScore = Math.max(highScore, parseInt(saved, 10) || 15000);
-} catch (e) { /* Ignore storage restrictions */ }
+} catch (e) {}
 
 function saveHighScore(val) {
     if (val > highScore) {
@@ -347,7 +342,6 @@ class ChiptuneAudio {
         this.muted = false;
         this.currentTrack = null;
         this.stepIndex = 0;
-        this.nextNoteTime = 0;
         this.timerId = null;
     }
 
@@ -422,7 +416,6 @@ class ChiptuneAudio {
         } catch (e) {}
     }
 
-    // Sound Effects
     sfxStart() {
         const notes = [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((n, i) => this.playTone(n, 0.11, 'square', 0.1, null, i * 0.07));
@@ -436,6 +429,13 @@ class ChiptuneAudio {
     sfxCoin() {
         this.playTone(987.77, 0.07, 'square', 0.07, null, 0);
         this.playTone(1318.51, 0.16, 'square', 0.07, null, 0.06);
+    }
+    sfxFishEat() {
+        // Cute kitty meow + happy snack chime!
+        this.playTone(620, 0.11, 'triangle', 0.11, 880, 0);
+        this.playTone(880, 0.14, 'triangle', 0.11, 740, 0.1);
+        this.playTone(1046.5, 0.12, 'square', 0.08, null, 0.22);
+        this.playTone(1318.5, 0.18, 'square', 0.08, null, 0.30);
     }
     sfxAttack() {
         this.playTone(540, 0.09, 'sawtooth', 0.07, 210);
@@ -480,7 +480,6 @@ class ChiptuneAudio {
         this.currentTrack = trackName;
         this.stepIndex = 0;
 
-        // Holiday Chiptune Sequences (Jingle Bells / Festive Arcade / Boss Battle)
         const tracks = {
             TITLE: {
                 tempo: 185,
@@ -568,42 +567,39 @@ const audio = new ChiptuneAudio();
 const gameState = {
     phase: 'TITLE', // 'TITLE' | 'WIPE' | 'STAGE1' | 'BOSS_INTRO' | 'BOSS' | 'VICTORY' | 'GAMEOVER'
     wipeProgress: 0,
-    wipeMode: 'IN', // 'IN' covers screen, 'OUT' reveals Stage 1
+    wipeMode: 'IN',
     score: 0,
     lives: 3,
     combo: 0,
     comboTimer: 0,
-    skillGauge: 45, // 0..100
+    skillGauge: 45,
     skillActiveTimer: 0,
     time: 0,
     stageDistance: 0,
-    stageGoal: 2400, // Distance until estate gate & Boss encounter
-    scrollSpeed: 112, // px/sec
+    stageGoal: 2400,
+    scrollSpeed: 112,
     shakeTimer: 0,
     shakeMag: 0,
     invincibleTimer: 0,
     attackCooldown: 0,
-    speechBubble: null, // { text: '조심해!', timer: 1.2 }
+    speechBubble: null,
     bossIntroTimer: 0,
-    victoryBonusApplied: false
+    victoryBonusApplied: false,
+    // 10콤보 달성 생선 간식 이벤트 상태!
+    fishDrop: null,    // { x, y, vy, wobble } 하늘에서 떨어지는 생선
+    catEatingTimer: 0  // 고양이가 입에 생선을 물고 냠냠 먹는 시간
 };
 
-// Lead runner (Rudolph Poodle) + trailing Gift-Loaded Sleigh (Santa Sylvanian + Black Cat)
 const party = {
-    leadX: 232, // 루돌푸들 (선두: 오른쪽 진행 방향)
+    leadX: 232,
     y: GROUND_Y,
     vy: 0,
     jumpsUsed: 0,
     maxJumps: 2,
     attackAnim: 0,
-    history: [], // Stores recent { y, vy } frames so the gift sleigh & black cat follow with cute springy lag!
-    members: [
-        { id: 'sleigh_team', name: '선물 썰매 (산타 실바니안 + 검은 고양이)', offsetX: -112, jumpDelay: 11 },
-        { id: 'rudol_poodle', name: '루돌푸들', offsetX: 0, jumpDelay: 0 }
-    ]
+    history: []
 };
 
-// Initialize party history
 function resetPartyHistory() {
     party.leadX = 232;
     party.y = GROUND_Y;
@@ -617,7 +613,7 @@ function resetPartyHistory() {
 }
 resetPartyHistory();
 
-// Boss Object (Giant Ice Yeti)
+// Boss Object: THE GRINCH (심술쟁이 그린치!)
 const boss = {
     active: false,
     x: 420,
@@ -625,13 +621,12 @@ const boss = {
     y: GROUND_Y,
     hp: 5000,
     maxHp: 5000,
-    state: 'ENTER', // 'ENTER' | 'IDLE' | 'WINDUP_BALL' | 'WINDUP_SLAM' | 'HURT' | 'DEFEATED'
+    state: 'ENTER', // 'ENTER' | 'IDLE' | 'WINDUP_BALL' | 'WINDUP_SLAM' | 'DEFEATED'
     stateTimer: 0,
     hitFlash: 0,
     attackCount: 0
 };
 
-// Dynamic pools
 let snowParticles = [];
 let stars = [];
 let titleLights = [];
@@ -645,7 +640,6 @@ let fireworks = [];
 let confetti = [];
 let nextSpawnDist = 180;
 
-// Populate persistent sky stars & snow
 for (let i = 0; i < 42; i++) {
     stars.push({
         x: Math.floor(Math.random() * W),
@@ -666,7 +660,6 @@ for (let i = 0; i < 65; i++) {
     });
 }
 
-// Precompute Christmas tree colorful lights for Title Screen
 const lightColors = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#f72585', '#ffffff', '#ff9f1c'];
 for (let row = 0; row < 15; row++) {
     const progress = row / 14;
@@ -703,7 +696,6 @@ function pxCircle(cx, cy, r, color) {
     }
 }
 
-// Crisp Pixel Text with Outline + Drop Shadow
 function drawPixelText(text, x, y, size, fill, outline = '#111625', align = 'center', fontType = 'ko') {
     ctx.save();
     const family = fontType === 'en' ? "'Press Start 2P', monospace" : "'Galmuri11', sans-serif";
@@ -713,7 +705,6 @@ function drawPixelText(text, x, y, size, fill, outline = '#111625', align = 'cen
     const rx = Math.round(x);
     const ry = Math.round(y);
 
-    // 8-direction crisp pixel outline + drop shadow
     ctx.fillStyle = outline;
     const offsets = [
         [-2, 0], [2, 0], [0, -2], [0, 2],
@@ -724,11 +715,7 @@ function drawPixelText(text, x, y, size, fill, outline = '#111625', align = 'cen
         ctx.fillText(text, rx + ox, ry + oy);
     }
 
-    if (fill instanceof CanvasGradient) {
-        ctx.fillStyle = fill;
-    } else {
-        ctx.fillStyle = fill;
-    }
+    ctx.fillStyle = fill;
     ctx.fillText(text, rx, ry);
     ctx.restore();
 }
@@ -739,7 +726,6 @@ function drawPixelStar(cx, cy, outerR, color, outlineColor = '#78350f') {
     if (outerR >= 8) {
         pxCircle(rx, ry, outerR - 3, outlineColor);
     }
-    // Star pixel cross
     pxRect(rx - 1, ry - outerR, 3, outerR * 2 + 1, outlineColor);
     pxRect(rx - outerR, ry - 1, outerR * 2 + 1, 3, outlineColor);
     pxRect(rx - outerR + 3, ry - outerR + 3, (outerR - 3) * 2 + 1, (outerR - 3) * 2 + 1, outlineColor);
@@ -750,38 +736,63 @@ function drawPixelStar(cx, cy, outerR, color, outlineColor = '#78350f') {
     pxRect(rx - 1, ry - 1, 3, 3, '#ffffff');
 }
 
+// 귀여운 도트 생선 스프라이트 (떨어질 때 & 고양이가 물고 먹을 때 공용!)
+function drawPixelFish(cx, cy, scale = 1, flipX = false) {
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+    if (flipX) ctx.scale(-1, 1);
+    ctx.scale(scale, scale);
+
+    // 외곽선 (진한 남색)
+    pxRect(-10, -5, 17, 10, '#0f172a');
+    pxRect(6, -6, 6, 12, '#0f172a');
+
+    // 은빛 & 하늘빛 생선 몸통
+    pxRect(-9, -4, 15, 8, '#38bdf8');
+    pxRect(-8, -3, 13, 4, '#bae6fd');
+    pxRect(-7, -2, 10, 2, '#ffffff'); // 반짝이는 등 비늘
+
+    // 꼬리지느러미 & 등지느러미
+    pxRect(7, -5, 4, 4, '#0284c7');
+    pxRect(7, 1, 4, 4, '#0284c7');
+    pxRect(-2, -7, 5, 2, '#0284c7');
+
+    // 아가미 & 눈
+    pxRect(-4, -3, 1, 6, '#0369a1');
+    pxRect(-7, -2, 2, 2, '#0f172a');
+    pxRect(-7, -2, 1, 1, '#ffffff');
+
+    ctx.restore();
+}
+
 /* ============================================================================
- * 4. UPGRADED HERO SPRITES:
- *    - 앞(선두): 루돌푸들 (초코 푸들 + 루돌프 뿔 & 빨간 코 & 방울 목걸이)
- *    - 뒤(후열): 선물 상자 가득 실은 썰매 + 산타 실바니안 + 검은 고양이
- *    - 둘 사이를 황금/빨강 고삐 리본으로 자연스럽게 연결!
+ * 4. HERO SPRITES:
+ *    - 앞(선두): 루돌푸들 (초코 푸들 루돌프)
+ *    - 뒤(후열): 선물 상자 가득 썰매 + 산타 실바니안 + 핫핑크 튜브 넥카라 검은 고양이!
  * ============================================================================ */
 
-// Draw Golden & Red Festive Reins connecting Rudol-Poodle and the Gift Sleigh
 function drawSleighReins(poodleX, poodleFootY, sleighX, sleighFootY) {
     if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
 
-    const startX = Math.round(sleighX + 34); // Santa Sylvanian's hands
+    const startX = Math.round(sleighX + 34);
     const startY = Math.round(sleighFootY - 34);
-    const endX = Math.round(poodleX - 4);    // Rudol-Poodle's collar
+    const endX = Math.round(poodleX - 4);
     const endY = Math.round(poodleFootY - 24);
 
     const steps = 16;
     for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const rx = startX + (endX - startX) * t;
-        // Subtle catenary sag in the reins + gentle bounce
         const sag = Math.sin(t * Math.PI) * (7 + Math.sin(gameState.time * 12) * 2);
         const ry = startY + (endY - startY) * t + sag;
         pxRect(rx, ry, 3, 2, i % 2 === 0 ? '#facc15' : '#ef4444');
     }
-    // Tiny golden jingle bell hanging at the center of the reins
     const midX = (startX + endX) / 2;
     const midY = (startY + endY) / 2 + 7 + Math.sin(gameState.time * 12) * 2;
     pxCircle(midX, midY, 3, '#fde047');
 }
 
-// 1. 앞 캐릭터: 루돌푸들 (Rudol-Poodle - Choco Poodle with Rudolph Antlers & Red Nose!)
+// 1. 앞 캐릭터: 루돌푸들
 function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrating) {
     const x = Math.round(cx);
     const gallopBob = (isJumping || isCelebrating) ? 0 : Math.round(Math.abs(Math.sin(animTime * 12)) * 4);
@@ -790,13 +801,11 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     const step = Math.sin(animTime * 12);
     const gallop = isJumping ? 4 : Math.round(step * 4);
 
-    // Ground shadow
     const shadowScale = Math.max(0.45, 1 - (GROUND_Y - footY) / 140);
     pxRect(x - 18 * shadowScale, GROUND_Y - 2, 36 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
 
     if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
 
-    // Choco Poodle Color Palette (Rich Dark Chocolate + Warm Cocoa Highlights)
     const chocoDark  = '#3b1f14';
     const chocoMid   = '#5c3120';
     const chocoLight = '#7c452e';
@@ -804,16 +813,13 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
 
     const bodyY = y - 18;
 
-    // 1. Fluffy Pom-Pom Poodle Tail!
     const tailWag = Math.round(Math.sin(animTime * 16) * 2);
     pxRect(x - 18, bodyY - 5 + tailWag, 5, 3, chocoDark);
     pxCircle(x - 20, bodyY - 8 + tailWag, 5, chocoMid);
     pxCircle(x - 21, bodyY - 9 + tailWag, 3, chocoLight);
 
-    // 2. 4 Poodle Legs with Fluffy Ankle Puffs!
     const drawPoodleLeg = (lx, ly, shade) => {
         pxRect(lx, ly, 5, 10, shade);
-        // Fluffy poodle ankle cuff
         pxCircle(lx + 2, ly + 6, 4, chocoLight);
         pxRect(lx, ly + 8, 5, 3, chocoDark);
     };
@@ -822,57 +828,46 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     drawPoodleLeg(x + 4 - gallop * 0.55, y - 11, chocoDark);
     drawPoodleLeg(x + 11 + gallop * 0.65, y - 11, chocoLight);
 
-    // 3. Curly Choco Poodle Torso
     pxRect(x - 14, bodyY - 7, 28, 15, chocoDark);
     pxRect(x - 12, bodyY - 9, 25, 13, chocoMid);
-    // Fluffy chest ruff
     pxCircle(x + 11, bodyY - 3, 7, chocoLight);
     pxCircle(x + 12, bodyY - 4, 4, chocoCream);
 
-    // 4. Festive Red & Green Harness Collar + Big Golden Jingle Bell
     pxRect(x + 2, bodyY - 10, 11, 4, '#dc2626');
     pxRect(x + 3, bodyY - 9, 9, 2, '#16a34a');
     pxCircle(x + 13, bodyY - 3, 4, '#facc15');
     pxRect(x + 12, bodyY - 3, 2, 2, '#a16207');
 
-    // 5. Curly Choco Poodle Head & Afro Top-Knot!
     const headX = x + 9;
     const headY = bodyY - 19;
     pxCircle(headX, headY, 11, chocoDark);
     pxCircle(headX, headY - 1, 10, chocoMid);
 
-    // Fluffy curly crown puff (signature poodle hair!)
     pxCircle(headX - 3, headY - 10, 5, chocoLight);
     pxCircle(headX + 2, headY - 11, 5, chocoMid);
     pxCircle(headX + 6, headY - 9, 4, chocoLight);
 
-    // 6. Rudolph Antlers peeking through the curly poodle hair!
     pxRect(headX - 2, headY - 21, 3, 10, '#fef3c7');
     pxRect(headX - 6, headY - 19, 4, 3, '#fde68a');
     pxRect(headX + 5, headY - 21, 3, 10, '#fef3c7');
     pxRect(headX + 8, headY - 19, 4, 3, '#fde68a');
 
-    // 7. Floppy Curly Poodle Ear (bounces as it runs!)
     const earBounce = isJumping ? -3 : Math.round(Math.abs(step) * 2);
     pxCircle(headX - 7, headY - 1 - earBounce, 5, chocoDark);
     pxCircle(headX - 8, headY + 4 - earBounce, 5, chocoDark);
     pxCircle(headX - 7, headY + 2 - earBounce, 4, chocoLight);
 
-    // 8. Poodle Muzzle, Sparkling Eyes & Glowing Red Rudolph Nose!
     pxCircle(headX + 7, headY + 2, 6, chocoLight);
     pxCircle(headX + 8, headY + 2, 4, chocoCream);
 
-    // Expressive dark eyes with white sparkle
     pxRect(headX + 3, headY - 4, 3, 4, '#0f172a');
     pxRect(headX + 3, headY - 4, 1, 1, '#ffffff');
     pxRect(headX + 9, headY - 4, 3, 4, '#0f172a');
     pxRect(headX + 9, headY - 4, 1, 1, '#ffffff');
 
-    // Rosy cheek & happy open smile
     pxRect(headX + 1, headY + 1, 3, 2, '#fb7185');
     pxRect(headX + 7, headY + 5, 4, 2, '#fda4af');
 
-    // Glowing Red Rudolph Nose!
     const noseGlow = Math.sin(animTime * 10) > 0;
     if (noseGlow) {
         pxCircle(headX + 13, headY + 1, 5, 'rgba(239, 68, 68, 0.35)');
@@ -880,13 +875,12 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     pxCircle(headX + 13, headY + 1, 3, '#ef4444');
     pxRect(headX + 12, headY, 2, 1, '#fecaca');
 
-    // Attack charge sparkle around antlers when attacking
     if (isAttacking) {
         drawPixelStar(headX + 18, headY - 8, 6, '#fde047', '#b45309');
     }
 }
 
-// 2. 뒤 캐릭터 세트: 선물 상자를 가득 실은 산타 실바니안 썰매 + 검은 고양이
+// 2. 뒤 캐릭터 세트: 선물 상자 가득 썰매 + 산타 실바니안 + 사진 속 핫핑크 넥카라 검은 고양이!
 function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCelebrating) {
     const x = Math.round(cx);
     const sleighGlide = (isJumping || isCelebrating) ? 0 : Math.round(Math.sin(animTime * 12) * 2);
@@ -894,25 +888,20 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     const y = Math.round(footY - sleighGlide - danceBounce);
     const cargoBounce = isJumping ? -3 : Math.round(Math.abs(Math.sin(animTime * 12 + 0.8)) * 2);
 
-    // Long sleigh shadow
     const shadowScale = Math.max(0.45, 1 - (GROUND_Y - footY) / 140);
     pxRect(x - 46 * shadowScale, GROUND_Y - 2, 92 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
 
     if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
 
-    // ------------------------------------------------------------------------
-    // A. BACK-HALF OF SLEIGH: MOUNTAIN OF WRAPPED CHRISTMAS GIFTS! (선물 상자 가득)
-    // ------------------------------------------------------------------------
+    // A. BACK-HALF OF SLEIGH: MOUNTAIN OF WRAPPED CHRISTMAS GIFTS
     const drawGiftBox = (gx, gy, gw, gh, boxCol, hiCol, ribCol, hasBow = true) => {
-        pxRect(gx - 1, gy - 1, gw + 2, gh + 2, '#1e1b4b'); // Crisp pixel outline
+        pxRect(gx - 1, gy - 1, gw + 2, gh + 2, '#1e1b4b');
         pxRect(gx, gy, gw, gh, boxCol);
         pxRect(gx, gy, gw, 3, hiCol);
-        // Cross ribbon
         const midX = gx + Math.floor(gw / 2) - 1;
         const midY = gy + Math.floor(gh / 2) - 1;
         pxRect(midX, gy, 3, gh, ribCol);
         pxRect(gx, midY, gw, 2, ribCol);
-        // Top ribbon bow
         if (hasBow) {
             pxRect(midX - 3, gy - 3, 3, 3, ribCol);
             pxRect(midX + 3, gy - 3, 3, 3, ribCol);
@@ -920,96 +909,116 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
         }
     };
 
-    // Stacked gift boxes piled high in the back of the sleigh!
     const gyBase = y - 16 + cargoBounce;
-    // Bottom layer gifts
-    drawGiftBox(x - 42, gyBase - 18, 20, 18, '#16a34a', '#4ade80', '#fde047', false); // Emerald green box
-    drawGiftBox(x - 24, gyBase - 20, 22, 20, '#2563eb', '#60a5fa', '#ffffff', false); // Royal blue box
-    // Middle layer gifts
-    drawGiftBox(x - 39, gyBase - 33, 18, 15, '#ec4899', '#f9a8d4', '#fef08a', true);  // Pink gift
-    drawGiftBox(x - 22, gyBase - 36, 19, 16, '#f59e0b', '#fcd34d', '#dc2626', true);  // Gold gift
-    // Top crown gift box!
-    drawGiftBox(x - 31, gyBase - 49, 16, 13, '#ef4444', '#fca5a5', '#fde047', true);  // Crimson top gift
+    drawGiftBox(x - 42, gyBase - 18, 20, 18, '#16a34a', '#4ade80', '#fde047', false);
+    drawGiftBox(x - 24, gyBase - 20, 22, 20, '#2563eb', '#60a5fa', '#ffffff', false);
+    drawGiftBox(x - 39, gyBase - 33, 18, 15, '#ec4899', '#f9a8d4', '#fef08a', true);
+    drawGiftBox(x - 22, gyBase - 36, 19, 16, '#f59e0b', '#fcd34d', '#dc2626', true);
+    drawGiftBox(x - 31, gyBase - 49, 16, 13, '#ef4444', '#fca5a5', '#fde047', true);
 
     // ------------------------------------------------------------------------
-    // B. BLACK CAT COMPANION (검은 고양이 - perched right beside Santa & gifts!)
+    // B. BLACK CAT WITH HOT-PINK DONUT E-COLLAR (사진 속 핫핑크 튜브 넥카라 검은 고양이!)
     // ------------------------------------------------------------------------
+    const isEatingFish = gameState.catEatingTimer > 0;
+    const munchBob = isEatingFish ? Math.round(Math.abs(Math.sin(animTime * 22)) * 3) : 0;
     const catX = x - 11;
-    const catY = gyBase - 22 + (isAttacking ? -5 : 0);
+    const catY = gyBase - 21 + (isAttacking ? -4 : 0) - munchBob;
 
-    // Curled black cat tail
-    pxRect(catX - 11, catY - 5, 5, 3, '#0f172a');
-    pxRect(catX - 13, catY - 10, 3, 6, '#1e293b');
+    // 1. 꼬리 (까만 턱시도 고양이 꼬리)
+    pxRect(catX - 12, catY - 5, 5, 3, '#090d16');
+    pxRect(catX - 14, catY - 10, 3, 6, '#18181b');
 
-    // Black cat body & cute red festive bow tie
-    pxCircle(catX, catY - 7, 8, '#0f172a');
-    pxCircle(catX, catY - 8, 7, '#1e293b');
-    // Red collar & gold bell on black cat
-    pxRect(catX - 5, catY - 14, 11, 3, '#ef4444');
-    pxRect(catX + 1, catY - 13, 3, 3, '#fde047');
+    // 2. 검은 고양이 몸통 + 사진처럼 목/가슴 부분의 하얀 턱시도 털!
+    pxCircle(catX, catY - 7, 8, '#090d16');
+    pxCircle(catX, catY - 8, 7, '#18181b');
+    // 가슴 하얀 털 포인트
+    pxRect(catX + 1, catY - 13, 6, 7, '#f8fafc');
+    pxRect(catX + 2, catY - 12, 4, 5, '#ffffff');
 
-    // Black cat head
-    pxCircle(catX + 1, catY - 21, 9, '#0f172a');
-    pxCircle(catX + 1, catY - 22, 8, '#1e293b');
+    // 3. 핫핑크 이중 튜브 넥카라 (뒤쪽 반원 - 얼굴 뒤를 감싸는 푹신한 핫핑크 도넛 쿠션!)
+    pxCircle(catX + 1, catY - 21, 15, '#9d174d'); // 진한 핑크 외곽선
+    pxCircle(catX + 1, catY - 21, 14, '#ec4899'); // 바깥쪽 핫핑크 튜브
+    pxCircle(catX + 1, catY - 22, 12, '#f472b6'); // 바깥쪽 하이라이트
+    pxCircle(catX + 1, catY - 21, 10, '#be185d'); // 이중 튜브 홈(주름) 그림자
+    pxCircle(catX + 1, catY - 21, 9, '#f43f5e');  // 안쪽 튜브 쿠션
 
-    // Pointy cat ears with lavender/pink inner ear
-    pxRect(catX - 7, catY - 33, 5, 6, '#0f172a');
-    pxRect(catX - 5, catY - 31, 2, 3, '#f472b6');
-    pxRect(catX + 4, catY - 33, 5, 6, '#0f172a');
-    pxRect(catX + 5, catY - 31, 2, 3, '#f472b6');
+    // 4. 넥카라 안쪽에 쏙 들어간 검은 고양이 얼굴 & 뾰족한 두 귀!
+    pxCircle(catX + 1, catY - 21, 8, '#090d16');
+    pxCircle(catX + 1, catY - 22, 7, '#18181b');
 
-    // Tiny Santa mini-cap tilted on one ear!
-    pxRect(catX - 8, catY - 35, 7, 4, '#dc2626');
-    pxCircle(catX - 9, catY - 34, 2, '#ffffff');
+    // 뾰족한 검은 고양이 귀 (핫핑크 튜브 위로 쫑긋!)
+    pxRect(catX - 6, catY - 33, 5, 6, '#090d16');
+    pxRect(catX - 5, catY - 31, 2, 3, '#3f3f46');
+    pxRect(catX + 4, catY - 33, 5, 6, '#090d16');
+    pxRect(catX + 5, catY - 31, 2, 3, '#3f3f46');
 
-    // Bright Golden-Amber Eyes (signature cute black cat look!) + Whiskers
-    pxRect(catX - 2, catY - 23, 3, 4, '#facc15');
-    pxRect(catX - 1, catY - 23, 1, 3, '#090d16');
-    pxRect(catX + 4, catY - 23, 3, 4, '#facc15');
-    pxRect(catX + 5, catY - 23, 1, 3, '#090d16');
-    pxRect(catX + 2, catY - 19, 2, 1, '#fb7185'); // Tiny pink nose
-    pxRect(catX - 9, catY - 20, 4, 1, '#64748b'); // Whiskers
-    pxRect(catX + 8, catY - 20, 4, 1, '#64748b');
+    // 5. 사진 속 고양이의 초록빛 연노랑(연두빛) 눈망울 + 까만 코 + 수염!
+    pxRect(catX - 2, catY - 23, 3, 4, '#bef264'); // 연두빛 눈동자
+    pxRect(catX - 1, catY - 23, 1, 3, '#090d16'); // 동공
+    pxRect(catX + 4, catY - 23, 3, 4, '#bef264'); // 연두빛 눈동자
+    pxRect(catX + 5, catY - 23, 1, 3, '#090d16'); // 동공
 
-    // Raised paw casting magic when attacking!
-    const catPawY = (isAttacking || isCelebrating) ? catY - 17 : catY - 10;
-    pxCircle(catX + 8, catPawY, 3, '#1e293b');
+    // 까만 코 & 입 (생선을 물고 먹을 때는 입을 벌려 냠냠!)
+    pxRect(catX + 2, catY - 19, 2, 1, '#3f3f46');
+    if (isEatingFish) {
+        // 벌린 귀여운 핑크 입!
+        pxRect(catX + 1, catY - 18, 4, 3, '#fb7185');
+    }
+    // 하얀/회색 수염
+    pxRect(catX - 9, catY - 20, 4, 1, '#94a3b8');
+    pxRect(catX + 8, catY - 20, 4, 1, '#94a3b8');
+
+    // 6. 핫핑크 이중 튜브 넥카라 (앞쪽 하단 아치 - 턱 아래로 둥글게 감싸 입체감 극대화!)
+    pxRect(catX - 11, catY - 16, 24, 5, '#ec4899');
+    pxRect(catX - 9, catY - 15, 20, 3, '#f472b6');
+    pxRect(catX - 7, catY - 17, 16, 2, '#be185d'); // 턱 아래 이중 튜브 주름선
+
+    // 앞발 (공격하거나 생선 먹을 때 쫑긋 들어올림!)
+    const catPawY = (isAttacking || isCelebrating || isEatingFish) ? catY - 15 : catY - 9;
+    pxCircle(catX + 8, catPawY, 3, '#18181b');
     if (isAttacking) {
-        drawPixelStar(catX + 14, catPawY - 4, 5, '#c084fc', '#3b0764');
+        drawPixelStar(catX + 14, catPawY - 4, 5, '#f472b6', '#831843');
+    }
+
+    // 7. 10콤보 보상: 입에 생선을 물고 냠냠 먹는 연출 + 하트 이펙트!
+    if (isEatingFish) {
+        const chewAngle = Math.sin(animTime * 28) * 2;
+        drawPixelFish(catX + 11, catY - 16 + chewAngle, 0.9, false);
+        // 냠냠 반짝이 & 핑크 하트
+        const heartFloat = Math.round((animTime * 18) % 10);
+        pxRect(catX + 1, catY - 39 - heartFloat, 2, 2, '#f43f5e');
+        pxRect(catX + 5, catY - 39 - heartFloat, 2, 2, '#f43f5e');
+        pxRect(catX + 1, catY - 37 - heartFloat, 6, 2, '#f43f5e');
+        pxRect(catX + 3, catY - 35 - heartFloat, 2, 2, '#f43f5e');
     }
 
     // ------------------------------------------------------------------------
-    // C. SANTA SYLVANIAN (산타 실바니안 - Chocolate Rabbit Santa driving sleigh!)
+    // C. SANTA SYLVANIAN (산타 실바니안)
     // ------------------------------------------------------------------------
     const sanX = x + 15;
     const sanY = y - 16;
 
-    // Cream & Chocolate-Ear Sylvanian Rabbit Head!
     pxCircle(sanX, sanY - 24, 11, '#fffbeb');
     pxCircle(sanX, sanY - 25, 10, '#ffffff');
 
-    // Tall Sylvanian Rabbit Ears with warm chocolate tips & pink inner ears
     pxRect(sanX - 8, sanY - 47, 5, 15, '#fffbeb');
-    pxRect(sanX - 8, sanY - 47, 5, 4, '#78350f'); // Chocolate ear tip!
+    pxRect(sanX - 8, sanY - 47, 5, 4, '#78350f');
     pxRect(sanX - 6, sanY - 42, 2, 9, '#fda4af');
 
     pxRect(sanX + 3, sanY - 47, 5, 15, '#fffbeb');
-    pxRect(sanX + 3, sanY - 47, 5, 4, '#78350f'); // Chocolate ear tip!
+    pxRect(sanX + 3, sanY - 47, 5, 4, '#78350f');
     pxRect(sanX + 4, sanY - 42, 2, 9, '#fda4af');
 
-    // Red Santa Hat worn between the rabbit ears!
     pxRect(sanX - 10, sanY - 35, 20, 4, '#ffffff');
     pxRect(sanX - 7, sanY - 41, 14, 6, '#dc2626');
     pxRect(sanX - 11, sanY - 43, 6, 5, '#ef4444');
     pxCircle(sanX - 13, sanY - 41, 4, '#ffffff');
 
-    // Santa Sylvanian Coat & Gold-Buckled Belt
     pxRect(sanX - 10, sanY - 14, 20, 14, '#dc2626');
     pxRect(sanX - 1, sanY - 14, 4, 14, '#ffffff');
     pxRect(sanX - 10, sanY - 8, 20, 3, '#1e293b');
     pxRect(sanX + 2, sanY - 9, 5, 5, '#facc15');
 
-    // Sylvanian Face (glossy eyes + rosy cheeks + cute nose)
     pxRect(sanX - 2, sanY - 26, 3, 4, '#1e1b4b');
     pxRect(sanX + 5, sanY - 26, 3, 4, '#1e1b4b');
     pxRect(sanX - 2, sanY - 26, 1, 1, '#ffffff');
@@ -1018,38 +1027,28 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     pxRect(sanX + 7, sanY - 22, 3, 2, '#fda4af');
     pxRect(sanX + 2, sanY - 23, 2, 2, '#fb7185');
 
-    // Santa Arms holding the reins forward (or throwing gift magic on attack!)
     const armLift = (isAttacking || isCelebrating) ? -6 : 0;
     pxRect(sanX + 6, sanY - 13 + armLift, 11, 5, '#dc2626');
     pxCircle(sanX + 18, sanY - 11 + armLift, 3, '#ffffff');
 
-    // ------------------------------------------------------------------------
-    // D. ORNATE FESTIVE RED & GOLD SLEIGH BODY (Drawn in front to seat everyone!)
-    // ------------------------------------------------------------------------
-    // Golden Runners (Skis)
+    // D. ORNATE FESTIVE RED & GOLD SLEIGH BODY
     pxRect(x - 42, y - 4, 82, 3, '#f59e0b');
     pxRect(x - 40, y - 3, 78, 2, '#fde047');
-    // Curved front ski tip
     pxRect(x + 38, y - 7, 5, 4, '#f59e0b');
     pxRect(x + 41, y - 11, 4, 5, '#fde047');
-    // Runner struts
     pxRect(x - 28, y - 10, 4, 6, '#b45309');
     pxRect(x + 22, y - 10, 4, 6, '#b45309');
 
-    // Sleigh Crimson Hull
     pxRect(x - 44, y - 22, 74, 14, '#991b1b');
     pxRect(x - 42, y - 20, 70, 11, '#dc2626');
-    // Curved front dashboard of the sleigh
     pxRect(x + 24, y - 26, 10, 17, '#dc2626');
     pxRect(x + 30, y - 28, 6, 15, '#ef4444');
 
-    // Golden Trim & Holly Wreath Emblem on Sleigh Side
     pxRect(x - 44, y - 23, 76, 3, '#facc15');
     pxRect(x - 42, y - 10, 72, 2, '#f59e0b');
     pxCircle(x + 2, y - 15, 5, '#15803d');
     pxRect(x + 1, y - 16, 3, 3, '#fde047');
 
-    // Speed snow spray behind sleigh runners when running on ground
     if (!isJumping && !isCelebrating && gameState.phase !== 'VICTORY') {
         const spray = Math.floor(animTime * 18) % 3;
         pxRect(x - 48 - spray * 4, y - 4, 4, 3, '#ffffff');
@@ -1058,10 +1057,9 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
 }
 
 /* ============================================================================
- * 5. BACKGROUNDS, OBSTACLES & GIANT ICE YETI BOSS RENDERING
+ * 5. BACKGROUNDS, OBSTACLES & THE GRINCH BOSS RENDERING!
  * ============================================================================ */
 function drawNightSkyAndStars() {
-    // Deep festive night sky gradient
     const skyGrad = ctx.createLinearGradient(0, 0, 0, 380);
     skyGrad.addColorStop(0, '#091024');
     skyGrad.addColorStop(0.55, '#16264c');
@@ -1069,7 +1067,6 @@ function drawNightSkyAndStars() {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, PLAY_H);
 
-    // Twinkling stars
     for (const s of stars) {
         const blink = Math.sin(gameState.time * 3.5 + s.phase);
         if (blink > -0.4) {
@@ -1077,16 +1074,13 @@ function drawNightSkyAndStars() {
             ctx.fillRect(s.x, s.y, s.size, s.size);
         }
     }
-    // Signature bright golden North Star near top-center
     const starPulse = Math.sin(gameState.time * 5) > 0 ? 5 : 4;
     drawPixelStar(212, 114, starPulse, '#fde047', '#ca8a04');
 }
 
-// PHASE 1 BACKGROUND: European Christmas Town Square & Giant Lit Tree
 function drawTitleBackground() {
     drawNightSkyAndStars();
 
-    // Cobblestone plaza ground
     pxRect(0, 445, W, PLAY_H - 445, '#3b4259');
     for (let row = 0; row < 8; row++) {
         const py = 450 + row * 17;
@@ -1097,31 +1091,25 @@ function drawTitleBackground() {
         }
     }
 
-    // Left & Right Warm European Multi-Story Buildings
     const drawFacade = (bx, bw, flip) => {
         pxRect(bx, 195, bw, 255, '#5c4738');
         pxRect(bx + (flip ? 0 : 4), 200, bw - 4, 250, '#785c46');
-        // Snow roof trim
         pxRect(bx - 4, 190, bw + 8, 8, '#f1f5f9');
         pxRect(bx - 2, 198, bw + 4, 3, '#cbd5e1');
 
-        // Glowing warm windows
         for (let wy = 216; wy <= 356; wy += 46) {
             for (let wx = bx + 10; wx < bx + bw - 18; wx += 26) {
                 pxRect(wx - 2, wy - 2, 18, 28, '#3e2c22');
                 pxRect(wx, wy, 14, 24, '#fef08a');
                 pxRect(wx + 2, wy + 2, 10, 20, '#fde047');
-                // Window mullions
                 pxRect(wx + 6, wy, 2, 24, '#785c46');
                 pxRect(wx, wy + 11, 14, 2, '#785c46');
-                // Snow sill
                 pxRect(wx - 2, wy + 24, 18, 3, '#f8fafc');
             }
         }
-        // Ground floor warm shopfront + garland
         pxRect(bx, 402, bw, 46, '#3f2e21');
         pxRect(bx + 6, 410, bw - 12, 34, '#fbbf24');
-        pxRect(bx, 398, bw, 6, '#15803d'); // Green garland
+        pxRect(bx, 398, bw, 6, '#15803d');
         for (let gx = bx + 6; gx < bx + bw - 4; gx += 12) {
             pxRect(gx, 400, 3, 3, '#ef4444');
         }
@@ -1130,9 +1118,8 @@ function drawTitleBackground() {
     drawFacade(0, 88, false);
     drawFacade(W - 88, 88, true);
 
-    // Towering Magnificent Center Christmas Tree!
     const tx = W / 2;
-    pxRect(tx - 16, 424, 32, 26, '#58311a'); // Trunk
+    pxRect(tx - 16, 424, 32, 26, '#58311a');
     for (let layer = 0; layer < 11; layer++) {
         const p = layer / 10;
         const w = 28 + p * 196;
@@ -1142,10 +1129,8 @@ function drawTitleBackground() {
         pxRect(tx - w / 2 + 14, y - 6, w - 28, 12, '#15803d');
     }
 
-    // Star on top of the grand tree
     drawPixelStar(tx, 156, 11, '#fde047', '#b45309');
 
-    // Twinkling colorful Christmas lights on the tree
     for (const l of titleLights) {
         const on = Math.sin(gameState.time * 5 + l.phase) > -0.3;
         pxRect(l.x - 1, l.y - 1, 3, 3, on ? l.color : '#14532d');
@@ -1154,7 +1139,6 @@ function drawTitleBackground() {
         }
     }
 
-    // Wooden festive plaque & colorful gift boxes under the tree
     pxRect(tx - 46, 422, 92, 22, '#78350f');
     pxRect(tx - 44, 424, 88, 18, '#92400e');
     drawPixelText('WINTER TOWN', tx, 433, 8, '#fde68a', '#451a03', 'center', 'en');
@@ -1171,7 +1155,6 @@ function drawTitleBackground() {
         pxRect(g.x, g.y + g.h / 2 - 2, g.w, 3, g.r);
     }
 
-    // Foreground wooden fence posts with snow caps
     const drawFenceSide = (fx) => {
         pxRect(fx, 536, 95, 10, '#452715');
         pxRect(fx, 560, 95, 10, '#452715');
@@ -1184,13 +1167,11 @@ function drawTitleBackground() {
     drawFenceSide(0);
     drawFenceSide(W - 95);
 
-    // Title Screen Hero Preview: Rudol-Poodle leading the Gift Sleigh at bottom center!
     drawSleighReins(242, 512, 128, 512);
     drawGiftSleighTeam(128, 512, gameState.time * 0.7, false, false, false);
     drawRudolPoodle(242, 512, gameState.time * 0.7, false, false, false);
 }
 
-// Helper: Draw Snow-Laden Pine Tree
 function drawSnowyPine(cx, baseY, scale = 1) {
     const x = Math.round(cx);
     const y = Math.round(baseY);
@@ -1204,34 +1185,28 @@ function drawSnowyPine(cx, baseY, scale = 1) {
     for (const t of tiers) {
         pxRect(x - t.w / 2, y - t.oy - t.h, t.w, t.h, '#14532d');
         pxRect(x - t.w / 2 + 4, y - t.oy - t.h, t.w - 8, t.h * 0.65, '#166534');
-        // Fluffy snow cap on branches
         pxRect(x - t.w / 2 + 2, y - t.oy - t.h - 2, t.w - 4, 7 * scale, '#f1f5f9');
         pxRect(x - t.w / 2 + 6, y - t.oy - t.h + 4, t.w - 12, 4 * scale, '#cbd5e1');
     }
 }
 
-// Helper: Draw Cozy Log Cabin with Warm Windows & Chimney
 function drawCozyCabin(cx, baseY) {
     const x = Math.round(cx);
     const y = Math.round(baseY);
-    // Chimney + rising smoke puff
     pxRect(x + 28, y - 112, 14, 32, '#7c2d12');
     pxRect(x + 26, y - 115, 18, 5, '#f8fafc');
     const smokeOff = (gameState.time * 18) % 24;
     pxCircle(x + 35 + Math.sin(gameState.time * 3) * 4, y - 122 - smokeOff, 5, 'rgba(226,232,240,0.45)');
 
-    // Cabin wooden walls
     pxRect(x - 54, y - 72, 108, 72, '#78472a');
     for (let ly = y - 66; ly < y; ly += 10) {
         pxRect(x - 54, ly, 108, 2, '#54301b');
     }
-    // Pitched snowy roof
     for (let r = 0; r < 34; r += 4) {
         const rw = 128 - r * 3.1;
         pxRect(x - rw / 2, y - 72 - r, rw, 5, '#5c341d');
         pxRect(x - rw / 2 - 3, y - 76 - r, rw + 6, 5, '#f8fafc');
     }
-    // Glowing Windows + Wreath Door
     const drawWin = (wx, wy) => {
         pxRect(wx - 2, wy - 2, 22, 22, '#432312');
         pxRect(wx, wy, 18, 18, '#fde047');
@@ -1242,39 +1217,32 @@ function drawCozyCabin(cx, baseY) {
     drawWin(x - 40, y - 50);
     drawWin(x + 22, y - 50);
 
-    // Door
     pxRect(x - 10, y - 42, 20, 42, '#452210');
     pxCircle(x, y - 28, 6, '#15803d');
     pxRect(x - 2, y - 34, 4, 3, '#ef4444');
 }
 
-// Helper: Festive Wrought-Iron Streetlamp
 function drawStreetLamp(cx, baseY) {
     const x = Math.round(cx);
     const y = Math.round(baseY);
     pxRect(x - 5, y - 12, 10, 12, '#1e293b');
     pxRect(x - 2, y - 122, 4, 110, '#334155');
-    // Warm golden glow halo
     ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
     ctx.beginPath();
     ctx.arc(x, y - 130, 26, 0, Math.PI * 2);
     ctx.fill();
-    // Lantern head
     pxRect(x - 9, y - 138, 18, 16, '#fef08a');
     pxRect(x - 11, y - 142, 22, 5, '#1e293b');
     pxRect(x - 6, y - 146, 12, 4, '#f8fafc');
-    // Christmas wreath + bow on post
     pxCircle(x, y - 104, 7, '#15803d');
     pxCircle(x, y - 104, 3, '#334155');
     pxRect(x - 4, y - 99, 8, 4, '#ef4444');
 }
 
-// Helper: Grand Wrought-Iron Winter Estate Gate (Boss & Victory backdrop!)
 function drawEstateGate(gateX, baseY, isOpen = false) {
     const x = Math.round(gateX);
     const y = Math.round(baseY);
 
-    // Brick & Snow Pillars
     const drawPillar = (px) => {
         pxRect(px - 16, y - 126, 32, 126, '#64748b');
         pxRect(px - 13, y - 122, 26, 122, '#94a3b8');
@@ -1282,10 +1250,8 @@ function drawEstateGate(gateX, baseY, isOpen = false) {
             pxRect(px - 13, by, 26, 2, '#475569');
         }
         pxRect(px - 20, y - 134, 40, 10, '#f8fafc');
-        // Pillar lantern
         pxRect(px - 7, y - 150, 14, 14, '#fde047');
         pxRect(px - 9, y - 154, 18, 4, '#1e293b');
-        // Wreath
         pxCircle(px, y - 95, 9, '#15803d');
         pxRect(px - 4, y - 104, 8, 4, '#ef4444');
     };
@@ -1293,13 +1259,11 @@ function drawEstateGate(gateX, baseY, isOpen = false) {
     drawPillar(x - 76);
     drawPillar(x + 76);
 
-    // Overhead Iron Archway + Festive Garland
     pxRect(x - 64, y - 132, 128, 6, '#1e293b');
     pxRect(x - 52, y - 142, 104, 6, '#1e293b');
     pxCircle(x, y - 136, 10, '#15803d');
     pxRect(x - 5, y - 129, 10, 5, '#ef4444');
 
-    // Iron Bars (Closed during Boss, swung open during Victory!)
     if (!isOpen) {
         pxRect(x - 60, y - 112, 120, 4, '#1e293b');
         pxRect(x - 60, y - 24, 120, 4, '#1e293b');
@@ -1308,19 +1272,16 @@ function drawEstateGate(gateX, baseY, isOpen = false) {
             pxRect(bx - 1, y - 126, 5, 4, '#cbd5e1');
         }
     } else {
-        // Open doors angled inward
         pxRect(x - 60, y - 112, 26, 112, 'rgba(30,41,59,0.75)');
         pxRect(x + 34, y - 112, 26, 112, 'rgba(30,41,59,0.75)');
     }
 }
 
-// Parallax Scrolling Winter Village Background (Stage 1, Boss, Victory)
 function drawVillageBackground() {
     drawNightSkyAndStars();
 
     const dist = gameState.stageDistance;
 
-    // Far Snowy Mountains (slowest parallax)
     const mOff = (dist * 0.12) % 240;
     for (let i = -1; i < 3; i++) {
         const mx = i * 240 - mOff;
@@ -1331,7 +1292,6 @@ function drawVillageBackground() {
         ctx.lineTo(mx + 240, 440);
         ctx.fill();
 
-        // Snow cap on mountain peak
         ctx.fillStyle = '#93c5fd';
         ctx.beginPath();
         ctx.moveTo(mx + 82, 308);
@@ -1343,10 +1303,8 @@ function drawVillageBackground() {
         ctx.fill();
     }
 
-    // Distant Pine Silhouette Hills
     pxRect(0, 405, W, 55, '#172554');
 
-    // Mid-layer Cabins & Snowy Pines
     const midSpan = 340;
     const midOff = (dist * 0.45) % midSpan;
     for (let i = -1; i < 2; i++) {
@@ -1356,7 +1314,6 @@ function drawVillageBackground() {
         drawSnowyPine(base + 282, 456, 1.05);
     }
 
-    // Estate Gate appears as player nears Stage Goal (or centered on Victory)
     if (gameState.phase === 'VICTORY') {
         drawEstateGate(W / 2, 464, true);
     } else {
@@ -1367,7 +1324,6 @@ function drawVillageBackground() {
         }
     }
 
-    // Foreground Streetlamps
     const lampSpan = 270;
     const lampOff = (dist * 0.75) % lampSpan;
     for (let i = -1; i < 2; i++) {
@@ -1375,14 +1331,11 @@ function drawVillageBackground() {
         drawStreetLamp(lx, 468);
     }
 
-    // Snowbanks & Cobblestone Winter Road
     pxRect(0, 458, W, 24, '#e2e8f0');
     pxRect(0, 464, W, 18, '#cbd5e1');
-    // Road surface
     pxRect(0, 480, W, PLAY_H - 480, '#dce7f5');
     pxRect(0, GROUND_Y + 2, W, PLAY_H - GROUND_Y, '#b6c9e0');
 
-    // Scrolling stone curb & snowy tufts at bottom of road
     const roadOff = Math.floor(dist) % 64;
     pxRect(0, 548, W, 36, '#475569');
     pxRect(0, 544, W, 8, '#f8fafc');
@@ -1392,7 +1345,6 @@ function drawVillageBackground() {
     }
 }
 
-// Draw Golden '+' Pixel Coin
 function drawCoin(c) {
     const x = Math.round(c.x);
     const bob = Math.sin(gameState.time * 6 + c.phase) * 3;
@@ -1406,34 +1358,28 @@ function drawCoin(c) {
     ctx.fillRect(x - Math.max(2, spinW - 3), y - 8, Math.max(4, (spinW - 3) * 2), 16);
 
     if (spinW > 6) {
-        // '+' emblem on coin
         pxRect(x - 1, y - 5, 3, 11, '#b45309');
         pxRect(x - 5, y - 1, 11, 3, '#b45309');
     }
 }
 
-// Draw Obstacles (Grumpy Snowman or Rolling Giant Snowball)
 function drawObstacle(obs) {
     const x = Math.round(obs.x);
     const y = Math.round(obs.y);
 
     if (obs.type === 'SNOWMAN') {
-        // Grumpy Obstacle Snowman
         pxCircle(x, y - 14, 15, '#cbd5e1');
         pxCircle(x, y - 15, 13, '#ffffff');
         pxCircle(x, y - 34, 11, '#e2e8f0');
         pxCircle(x, y - 35, 10, '#ffffff');
-        // Bucket hat
         pxRect(x - 9, y - 52, 18, 10, '#dc2626');
         pxRect(x - 12, y - 44, 24, 3, '#991b1b');
-        // Angry eyebrows & carrot nose pointing left
         pxRect(x - 8, y - 39, 5, 2, '#1e293b');
         pxRect(x - 1, y - 39, 5, 2, '#1e293b');
         pxRect(x - 7, y - 36, 3, 3, '#0f172a');
         pxRect(x, y - 36, 3, 3, '#0f172a');
-        pxRect(x - 13, y - 33, 8, 4, '#f97316'); // Carrot nose
+        pxRect(x - 13, y - 33, 8, 4, '#f97316');
     } else {
-        // Giant Rolling Snowball
         pxCircle(x, y - 17, 17, '#93c5fd');
         pxCircle(x, y - 18, 15, '#f8fafc');
         const rot = gameState.time * 9;
@@ -1442,111 +1388,135 @@ function drawObstacle(obs) {
     }
 }
 
-// Draw GIANT PIXEL ICE YETI BOSS!
-function drawIceYetiBoss() {
+// ============================================================================
+// GIANT PIXEL GRINCH BOSS! (산타 옷을 훔쳐 입은 심술쟁이 그린치 보스!)
+// ============================================================================
+function drawGrinchBoss() {
     if (!boss.active || boss.state === 'DEFEATED') return;
 
     const bx = Math.round(boss.x);
-    const breath = Math.round(Math.sin(gameState.time * 4) * 3);
-    const slamJump = boss.state === 'WINDUP_SLAM' ? -Math.abs(Math.sin(boss.stateTimer * Math.PI * 2)) * 24 : 0;
+    const breath = Math.round(Math.sin(gameState.time * 4.5) * 3);
+    const slamJump = boss.state === 'WINDUP_SLAM' ? -Math.abs(Math.sin(boss.stateTimer * Math.PI * 2)) * 26 : 0;
     const by = Math.round(boss.y + slamJump);
     const flash = boss.hitFlash > 0;
 
-    const furDark = flash ? '#ffffff' : '#3b6ea5';
-    const furMid  = flash ? '#ffffff' : '#6ba3d6';
-    const furLight = flash ? '#ffffff' : '#d8f3ff';
-    const hornCol = flash ? '#fef08a' : '#38bdf8';
+    // 그린치 대표 컬러 팔레트 (라임 그린 털 + 산타 빨간 옷 + 하얀 털 트림!)
+    const grinchDark  = flash ? '#ffffff' : '#15803d';
+    const grinchMid   = flash ? '#ffffff' : '#4ade80';
+    const grinchLight = flash ? '#ffffff' : '#a3e635';
+    const santaRed    = flash ? '#fecaca' : '#dc2626';
+    const santaDark   = flash ? '#fca5a5' : '#991b1b';
+    const fluffWhite  = '#f8fafc';
 
-    // Boss shadow
-    pxRect(bx - 56, GROUND_Y - 3, 112, 7, 'rgba(9, 16, 36, 0.6)');
+    // 보스 그림자
+    pxRect(bx - 54, GROUND_Y - 3, 108, 7, 'rgba(9, 16, 36, 0.6)');
 
-    // Massive Legs
-    pxRect(bx - 44, by - 46, 34, 46, furDark);
-    pxRect(bx + 10, by - 46, 34, 46, furDark);
-    pxRect(bx - 48, by - 12, 36, 12, '#bae6fd'); // Icy claws
-    pxRect(bx + 8, by - 12, 36, 12, '#bae6fd');
+    // 1. 삐죽삐죽 초록 털 다리 & 빨간 뾰족 엘프/산타 신발!
+    pxRect(bx - 36, by - 46, 26, 34, grinchDark);
+    pxRect(bx + 10, by - 46, 26, 34, grinchDark);
+    pxRect(bx - 34, by - 44, 22, 30, grinchMid);
+    pxRect(bx + 12, by - 44, 22, 30, grinchMid);
 
-    // Towering Torso (Furry Blue-White Yeti)
-    pxRect(bx - 54, by - 152 + breath, 108, 110, furDark);
-    pxRect(bx - 48, by - 146 + breath, 96, 98, furMid);
-    pxRect(bx - 36, by - 134 + breath, 70, 82, '#1e3a5f'); // Dark icy chest plate
+    // 뾰족하게 말린 산타 부츠
+    pxRect(bx - 48, by - 14, 38, 14, santaRed);
+    pxRect(bx - 54, by - 18, 10, 8, santaRed); // 뾰족한 앞코
+    pxRect(bx - 38, by - 18, 28, 5, fluffWhite);
 
-    // Glowing Cyan Snowflake Emblem on Chest
-    const cx = bx - 4;
-    const cy = by - 92 + breath;
-    pxRect(cx - 1, cy - 22, 3, 45, '#38bdf8');
-    pxRect(cx - 22, cy - 1, 45, 3, '#38bdf8');
-    for (let d = -14; d <= 14; d += 2) {
-        pxRect(cx + d, cy + d, 3, 3, '#7dd3fc');
-        pxRect(cx + d, cy - d, 3, 3, '#7dd3fc');
-    }
-    pxRect(cx - 4, cy - 4, 9, 9, '#e0f2fe');
+    pxRect(bx + 6, by - 14, 38, 14, santaRed);
+    pxRect(bx + 2, by - 18, 28, 5, fluffWhite);
 
-    // Muscular Yeti Shoulders & Fur Mane
-    pxCircle(bx - 48, by - 144 + breath, 24, furLight);
-    pxCircle(bx + 44, by - 144 + breath, 24, furLight);
-    pxCircle(bx, by - 156 + breath, 36, furLight);
+    // 2. 배가 볼록한 산타 코트 몸통 & 황금 버클 벨트
+    pxRect(bx - 48, by - 144 + breath, 96, 100, santaDark);
+    pxRect(bx - 44, by - 140 + breath, 88, 94, santaRed);
 
-    // Left Arm (Raises up when winding up Ice Ball or Slam!)
-    const armRaise = (boss.state === 'WINDUP_BALL' || boss.state === 'WINDUP_SLAM') ? -42 : 0;
-    pxRect(bx - 76, by - 138 + breath + armRaise, 28, 66, furMid);
-    pxRect(bx - 74, by - 136 + breath + armRaise, 22, 26, furLight);
-    pxCircle(bx - 64, by - 72 + breath + armRaise, 16, '#7dd3fc'); // Giant Ice Fist!
+    // 코트 하단 & 중앙 하얀 털 장식
+    pxRect(bx - 48, by - 52 + breath, 96, 10, fluffWhite);
+    pxRect(bx - 8, by - 140 + breath, 12, 92, fluffWhite);
 
-    // Charging Ice Orb when winding up!
+    // 검은 가죽 벨트 & 황금 버클
+    pxRect(bx - 46, by - 88 + breath, 92, 12, '#0f172a');
+    pxRect(bx - 14, by - 92 + breath, 24, 20, '#facc15');
+    pxRect(bx - 8, by - 86 + breath, 12, 8, '#0f172a');
+
+    // 3. 어깨 솜털 & 길쭉한 초록 털 팔
+    pxCircle(bx - 44, by - 138 + breath, 18, fluffWhite);
+    pxCircle(bx + 42, by - 138 + breath, 18, fluffWhite);
+
+    const armRaise = (boss.state === 'WINDUP_BALL' || boss.state === 'WINDUP_SLAM') ? -44 : 0;
+    // 왼쪽 공격 팔
+    pxRect(bx - 72, by - 134 + breath + armRaise, 24, 62, grinchMid);
+    pxRect(bx - 70, by - 132 + breath + armRaise, 18, 54, grinchLight);
+    pxRect(bx - 74, by - 82 + breath + armRaise, 28, 10, fluffWhite); // 소매 솜털
+    // 삐죽한 초록 손가락
+    pxCircle(bx - 62, by - 66 + breath + armRaise, 13, grinchMid);
+    pxRect(bx - 74, by - 64 + breath + armRaise, 8, 4, grinchLight);
+    pxRect(bx - 72, by - 58 + breath + armRaise, 8, 4, grinchLight);
+
+    // 장난감 폭탄 / 훔친 선물 구슬 차징 이펙트!
     if (boss.state === 'WINDUP_BALL') {
-        const orbR = 10 + Math.floor((1 - boss.stateTimer / 0.75) * 18);
-        pxCircle(bx - 74, by - 148 + breath, orbR + 4, 'rgba(56, 189, 248, 0.45)');
-        pxCircle(bx - 74, by - 148 + breath, orbR, '#67e8f9');
-        pxCircle(bx - 74, by - 148 + breath, Math.max(3, orbR - 6), '#ffffff');
+        const orbR = 10 + Math.floor((1 - boss.stateTimer / 0.75) * 16);
+        pxCircle(bx - 72, by - 142 + breath, orbR + 4, 'rgba(163, 230, 53, 0.45)');
+        pxCircle(bx - 72, by - 142 + breath, orbR, '#84cc16');
+        pxCircle(bx - 72, by - 142 + breath, Math.max(3, orbR - 5), '#fef08a');
     }
 
-    // Fierce Yeti Head
-    const hy = by - 178 + breath;
-    pxRect(bx - 36, hy - 26, 68, 52, furLight);
-    pxRect(bx - 32, hy - 20, 58, 44, furMid);
+    // 4. 그린치 특유의 배 모양(Pear-shaped) 초록 얼굴 & 삐죽한 정수리 털!
+    const hy = by - 172 + breath;
+    // 넓은 볼 부분
+    pxCircle(bx - 2, hy + 6, 30, grinchDark);
+    pxCircle(bx - 2, hy + 5, 28, grinchMid);
+    pxCircle(bx - 2, hy + 4, 24, grinchLight);
+    // 좁아지는 이마 부분
+    pxRect(bx - 22, hy - 24, 40, 26, grinchMid);
+    pxRect(bx - 18, hy - 22, 32, 22, grinchLight);
 
-    // Giant Curved Glowing Cyan Ice Horns!
-    for (let h = 0; h < 5; h++) {
-        // Left horn curving up-left
-        pxRect(bx - 38 - h * 5, hy - 22 - h * 7, 12 - h, 10, hornCol);
-        pxRect(bx - 36 - h * 5, hy - 20 - h * 7, 6, 4, '#e0f2fe');
-        // Right horn curving up-right
-        pxRect(bx + 24 + h * 5, hy - 22 - h * 7, 12 - h, 10, hornCol);
-        pxRect(bx + 26 + h * 5, hy - 20 - h * 7, 6, 4, '#e0f2fe');
-    }
+    // 그린치 산타 모자 (삐딱하게 쓴 빨간 모자 + 하얀 방울)
+    pxRect(bx - 28, hy - 28, 52, 9, fluffWhite);
+    pxRect(bx - 22, hy - 42, 40, 15, santaRed);
+    pxRect(bx + 12, hy - 48, 22, 14, santaRed);
+    pxRect(bx + 26, hy - 42, 12, 16, santaDark);
+    pxCircle(bx + 32, hy - 24, 8, fluffWhite);
 
-    // Glowing Fierce Eyes & Fang-filled Roaring Mouth
-    pxRect(bx - 26, hy - 10, 16, 5, '#0f172a');
-    pxRect(bx - 2, hy - 10, 16, 5, '#0f172a');
-    pxRect(bx - 22, hy - 8, 9, 4, '#fef08a'); // Glowing eyes
-    pxRect(bx + 1, hy - 8, 9, 4, '#fef08a');
+    // 5. 그린치의 시그니처 표정: 찡그린 짙은 초록 눈썹 + 노란 눈동자 + 음흉한 대왕 미소!
+    // V자로 치켜올라간 심술 눈썹
+    pxRect(bx - 26, hy - 14, 18, 4, '#052e16');
+    pxRect(bx - 18, hy - 10, 12, 4, '#052e16');
+    pxRect(bx + 4, hy - 14, 18, 4, '#052e16');
+    pxRect(bx + 2, hy - 10, 12, 4, '#052e16');
 
-    // Roaring Mouth with icy fangs
-    pxRect(bx - 24, hy + 4, 40, 18, '#0f172a');
-    pxRect(bx - 20, hy + 14, 32, 8, '#be123c');
-    for (let fx = bx - 22; fx <= bx + 10; fx += 8) {
-        pxRect(fx, hy + 4, 5, 6, '#ffffff');
-        pxRect(fx + 2, hy + 17, 4, 5, '#ffffff');
-    }
+    // 노랗게 빛나는 악동 눈
+    pxRect(bx - 22, hy - 6, 12, 7, '#fef08a');
+    pxRect(bx - 19, hy - 5, 5, 5, '#dc2626');
+    pxRect(bx + 4, hy - 6, 12, 7, '#fef08a');
+    pxRect(bx + 7, hy - 5, 5, 5, '#dc2626');
+
+    // 쪼그라든 작은 초록 코
+    pxRect(bx - 6, hy + 3, 8, 5, '#15803d');
+
+    // 귀까지 찢어지는 그린치 특유의 음흉한 미소(Smirk)!
+    pxRect(bx - 26, hy + 11, 48, 4, '#052e16');
+    pxRect(bx - 28, hy + 8, 5, 5, '#052e16');
+    pxRect(bx + 20, hy + 8, 5, 5, '#052e16');
+    pxRect(bx - 18, hy + 15, 32, 4, '#166534');
+    // 씨익 웃을 때 보이는 하얀 이빨
+    pxRect(bx - 16, hy + 12, 6, 3, '#ffffff');
+    pxRect(bx - 4, hy + 12, 6, 3, '#ffffff');
+    pxRect(bx + 8, hy + 12, 6, 3, '#ffffff');
 }
 
 /* ============================================================================
- * 6. UI, HUD & BOSS HEALTH BAR
+ * 6. UI, HUD & GRINCH BOSS HEALTH BAR
  * ============================================================================ */
 function drawPersistentArcadeHUD() {
-    // Classic Dark Stone Arcade Bottom Frame
     pxRect(0, PLAY_H, W, HUD_H, '#141824');
     pxRect(0, PLAY_H, W, 4, '#64748b');
     pxRect(0, PLAY_H + 4, W, 2, '#94a3b8');
     pxRect(6, PLAY_H + 8, W - 12, HUD_H - 14, '#1e2436');
     pxRect(8, PLAY_H + 10, W - 16, HUD_H - 18, '#131722');
 
-    // Corner silver rivets
     pxRect(10, PLAY_H + 12, 4, 4, '#94a3b8');
     pxRect(W - 14, PLAY_H + 12, 4, 4, '#94a3b8');
 
-    // SCORE (Left) & LIVES (Right)
     const textY = PLAY_H + HUD_H / 2 + 2;
     drawPixelText('SCORE:', 20, textY, 12, '#f8fafc', '#090d16', 'left', 'en');
     drawPixelText(String(gameState.score), 98, textY, 12, '#fde047', '#090d16', 'left', 'en');
@@ -1555,26 +1525,20 @@ function drawPersistentArcadeHUD() {
     const livesColor = gameState.lives <= 1 ? '#fb7185' : '#fde047';
     drawPixelText(String(Math.max(0, gameState.lives)), 312, textY, 12, livesColor, '#090d16', 'left', 'en');
 
-    // Cute Rudol-Poodle Skill Badge at bottom-left of playfield during gameplay
     if (gameState.phase === 'STAGE1' || gameState.phase === 'BOSS_INTRO' || gameState.phase === 'BOSS') {
         const bx = 12;
         const by = PLAY_H - 50;
         const ready = gameState.skillGauge >= 100;
         const pulse = ready && Math.floor(gameState.time * 8) % 2 === 0;
 
-        // Outer badge frame
         pxRect(bx, by, 42, 42, ready ? (pulse ? '#fef08a' : '#f59e0b') : '#334155');
         pxRect(bx + 2, by + 2, 38, 38, '#1e293b');
 
-        // Gauge fill from bottom
         const fillH = Math.floor((gameState.skillGauge / 100) * 36);
         pxRect(bx + 3, by + 39 - fillH, 36, fillH, ready ? '#d97706' : '#0284c7');
 
-        // Cute Rudol-Poodle icon inside badge!
-        // Antlers
         pxRect(bx + 15, by + 7, 2, 6, '#fef3c7');
         pxRect(bx + 25, by + 7, 2, 6, '#fef3c7');
-        // Curly Choco Poodle Ears & Head
         pxCircle(bx + 12, by + 22, 4, '#3b1f14');
         pxCircle(bx + 30, by + 22, 4, '#3b1f14');
         pxCircle(bx + 21, by + 22, 10, '#5c3120');
@@ -1582,14 +1546,13 @@ function drawPersistentArcadeHUD() {
         pxCircle(bx + 21, by + 25, 5, '#a86544');
         pxRect(bx + 17, by + 20, 2, 3, '#0f172a');
         pxRect(bx + 23, by + 20, 2, 3, '#0f172a');
-        pxCircle(bx + 21, by + 24, 2, '#ef4444'); // Red Rudolph nose!
+        pxCircle(bx + 21, by + 24, 2, '#ef4444');
 
         if (ready) {
             drawPixelText('MAX!', bx + 21, by - 6, 8, '#fde047', '#090d16', 'center', 'en');
         }
     }
 
-    // Sync HTML Skill button state
     const btnSkill = document.getElementById('btnSkill');
     if (btnSkill) {
         if (gameState.skillGauge >= 100 && (gameState.phase === 'STAGE1' || gameState.phase === 'BOSS')) {
@@ -1603,29 +1566,26 @@ function drawPersistentArcadeHUD() {
 function drawBossHealthBar() {
     const ux = 18;
     const uy = 18;
-    // Outer slate-metallic Boss Frame
     pxRect(ux, uy, 324, 52, '#334155');
     pxRect(ux + 2, uy + 2, 320, 48, '#1e293b');
 
-    // Left Portrait Box with Mini Yeti Icon
+    // 왼쪽 보스 초상화: 그린치 미니 아이콘!
     pxRect(ux + 6, uy + 6, 40, 40, '#0f172a');
-    pxRect(ux + 8, uy + 8, 36, 36, '#1e3a8a');
-    // Mini Yeti Face
-    pxRect(ux + 12, uy + 11, 6, 7, '#38bdf8'); // Horns
-    pxRect(ux + 34, uy + 11, 6, 7, '#38bdf8');
-    pxRect(ux + 14, uy + 15, 24, 24, '#bae6fd');
-    pxRect(ux + 17, uy + 21, 5, 3, '#fef08a');
-    pxRect(ux + 29, uy + 21, 5, 3, '#fef08a');
-    pxRect(ux + 18, uy + 29, 16, 7, '#0f172a');
-    pxRect(ux + 20, uy + 29, 3, 3, '#ffffff');
-    pxRect(ux + 29, uy + 29, 3, 3, '#ffffff');
+    pxRect(ux + 8, uy + 8, 36, 36, '#14532d');
+    // 산타 모자 & 초록 그린치 얼굴
+    pxRect(ux + 14, uy + 10, 24, 5, '#dc2626');
+    pxRect(ux + 12, uy + 14, 28, 3, '#ffffff');
+    pxRect(ux + 14, uy + 17, 24, 22, '#4ade80');
+    pxRect(ux + 16, uy + 21, 7, 3, '#052e16');
+    pxRect(ux + 29, uy + 21, 7, 3, '#052e16');
+    pxRect(ux + 18, uy + 24, 5, 3, '#fef08a');
+    pxRect(ux + 29, uy + 24, 5, 3, '#fef08a');
+    pxRect(ux + 17, uy + 32, 18, 3, '#052e16');
 
-    // BOSS label + Numeric HP
-    drawPixelText('BOSS', ux + 56, uy + 16, 10, '#f8fafc', '#090d16', 'left', 'en');
+    drawPixelText('GRINCH', ux + 56, uy + 16, 10, '#a3e635', '#090d16', 'left', 'en');
     const hpDisplay = Math.max(0, Math.ceil(boss.hp));
     drawPixelText(String(hpDisplay), ux + 314, uy + 16, 10, '#f8fafc', '#090d16', 'right', 'en');
 
-    // Segmented Red HP Bar
     const barX = ux + 56;
     const barY = uy + 28;
     const barW = 256;
@@ -1649,7 +1609,7 @@ function drawBossHealthBar() {
 }
 
 /* ============================================================================
- * 7. PLAYER ACTIONS, SPAWNING & COMBAT LOGIC
+ * 7. PLAYER ACTIONS, 10-COMBO FISH DROP & COMBAT LOGIC
  * ============================================================================ */
 function triggerScreenShake(mag = 5, dur = 0.18) {
     gameState.shakeMag = Math.max(gameState.shakeMag, mag);
@@ -1674,10 +1634,39 @@ function addScore(pts, x, y, color = '#ffffff') {
     }
 }
 
+// 10콤보 달성 시 하늘에서 생선 간식이 떨어지는 트리거!
+function triggerComboFishDrop() {
+    const sleighHist = party.history[Math.min(11, party.history.length - 1)];
+    const targetCatX = (gameState.phase === 'VICTORY' ? 132 : (party.leadX - 114)) - 2;
+    const startY = Math.max(60, (sleighHist ? sleighHist.y : party.y) - 230);
+
+    gameState.fishDrop = {
+        x: targetCatX,
+        y: startY,
+        vy: 155,
+        wobble: 0
+    };
+
+    floatingTexts.push({
+        text: '🐟 10 COMBO! 생선 간식! 🐟',
+        x: W / 2,
+        y: 165,
+        vy: -22,
+        life: 1.2,
+        maxLife: 1.2,
+        color: '#67e8f9'
+    });
+}
+
 function addCombo() {
     gameState.combo++;
     gameState.comboTimer = 2.8;
     gameState.skillGauge = Math.min(100, gameState.skillGauge + 7);
+
+    // 10콤보 달성할 때마다 (10, 20, 30...) 생선 간식 투하!
+    if (gameState.combo > 0 && gameState.combo % 10 === 0 && !gameState.fishDrop) {
+        triggerComboFishDrop();
+    }
 }
 
 function spawnHitExplosion(x, y, count = 14) {
@@ -1717,6 +1706,8 @@ function initNewRun() {
     gameState.invincibleTimer = 0;
     gameState.speechBubble = null;
     gameState.victoryBonusApplied = false;
+    gameState.fishDrop = null;
+    gameState.catEatingTimer = 0;
 
     resetPartyHistory();
     coins = [];
@@ -1735,7 +1726,6 @@ function initNewRun() {
     boss.state = 'ENTER';
 }
 
-// Player Jump (Supports Double Jump + Staggered Wave for Gift Sleigh!)
 function handleJump() {
     audio.init();
     if (gameState.phase === 'TITLE') {
@@ -1762,7 +1752,6 @@ function handleJump() {
     }
 }
 
-// Player Party Attack! (Rudol-Poodle Bell Wave + Santa Sylvanian Gift Toss + Black Cat Star Magic)
 function handleAttack() {
     audio.init();
     if (gameState.phase === 'TITLE') {
@@ -1787,7 +1776,6 @@ function handleAttack() {
     );
 }
 
-// Team Rainbow Star & Gift Barrage Skill!
 function handleSkill() {
     audio.init();
     if (gameState.phase !== 'STAGE1' && gameState.phase !== 'BOSS') return;
@@ -1809,7 +1797,6 @@ function handleSkill() {
         color: '#fde047'
     });
 
-    // Unleash 14 rainbow star & festive gift projectiles across the screen
     for (let i = 0; i < 14; i++) {
         playerProjectiles.push({
             type: i % 3 === 0 ? 'GIFT_TOSS' : 'RAINBOW_STAR',
@@ -1838,32 +1825,27 @@ function hurtPlayer() {
     }
 }
 
-// Spawn Stage 1 Coins & Winter Obstacles
 function spawnStageWave() {
     const pattern = Math.floor(Math.random() * 4);
     const startX = W + 35;
 
     if (pattern === 0) {
-        // Coin Arc + Snowman under it
         for (let i = 0; i < 5; i++) {
             const arcY = GROUND_Y - 58 - Math.sin((i / 4) * Math.PI) * 58;
             coins.push({ x: startX + i * 34, y: arcY, value: 100, phase: i * 0.5 });
         }
         obstacles.push({ type: 'SNOWMAN', x: startX + 68, y: GROUND_Y, hp: 1 });
     } else if (pattern === 1) {
-        // Double Row of Golden Coins
         for (let i = 0; i < 4; i++) {
             coins.push({ x: startX + i * 36, y: GROUND_Y - 28, value: 100, phase: i * 0.4 });
             coins.push({ x: startX + i * 36, y: GROUND_Y - 72, value: 200, phase: i * 0.4 + 1 });
         }
     } else if (pattern === 2) {
-        // Rolling Giant Snowball + Warning speech bubble ("조심해!")
         obstacles.push({ type: 'SNOWBALL', x: startX + 30, y: GROUND_Y, vxExtra: 52, hp: 1 });
         coins.push({ x: startX + 30, y: GROUND_Y - 88, value: 200, phase: 0 });
         coins.push({ x: startX + 64, y: GROUND_Y - 88, value: 200, phase: 0.5 });
         gameState.speechBubble = { text: '조심해!', timer: 1.25 };
     } else {
-        // Twin Snowmen Smash Combo Opportunity!
         obstacles.push({ type: 'SNOWMAN', x: startX + 20, y: GROUND_Y, hp: 1 });
         obstacles.push({ type: 'SNOWMAN', x: startX + 95, y: GROUND_Y, hp: 1 });
         for (let i = 0; i < 3; i++) {
@@ -1878,21 +1860,13 @@ function spawnStageWave() {
 function update(dt) {
     gameState.time += dt;
 
-    if (gameState.shakeTimer > 0) {
-        gameState.shakeTimer = Math.max(0, gameState.shakeTimer - dt);
-    }
-    if (gameState.invincibleTimer > 0) {
-        gameState.invincibleTimer = Math.max(0, gameState.invincibleTimer - dt);
-    }
-    if (gameState.attackCooldown > 0) {
-        gameState.attackCooldown = Math.max(0, gameState.attackCooldown - dt);
-    }
-    if (gameState.skillActiveTimer > 0) {
-        gameState.skillActiveTimer = Math.max(0, gameState.skillActiveTimer - dt);
-    }
-    if (party.attackAnim > 0) {
-        party.attackAnim = Math.max(0, party.attackAnim - dt);
-    }
+    if (gameState.shakeTimer > 0) gameState.shakeTimer = Math.max(0, gameState.shakeTimer - dt);
+    if (gameState.invincibleTimer > 0) gameState.invincibleTimer = Math.max(0, gameState.invincibleTimer - dt);
+    if (gameState.attackCooldown > 0) gameState.attackCooldown = Math.max(0, gameState.attackCooldown - dt);
+    if (gameState.skillActiveTimer > 0) gameState.skillActiveTimer = Math.max(0, gameState.skillActiveTimer - dt);
+    if (party.attackAnim > 0) party.attackAnim = Math.max(0, party.attackAnim - dt);
+    if (gameState.catEatingTimer > 0) gameState.catEatingTimer = Math.max(0, gameState.catEatingTimer - dt);
+
     if (gameState.comboTimer > 0) {
         gameState.comboTimer -= dt;
         if (gameState.comboTimer <= 0) gameState.combo = 0;
@@ -1902,7 +1876,6 @@ function update(dt) {
         if (gameState.speechBubble.timer <= 0) gameState.speechBubble = null;
     }
 
-    // Continuous Falling Snow Particles
     for (const s of snowParticles) {
         s.y += s.vy * dt;
         s.x += (s.vx + Math.sin(gameState.time * 2 + s.wobble) * 10) * dt;
@@ -1910,7 +1883,6 @@ function update(dt) {
         if (s.x < -5) s.x = W + 4;
     }
 
-    // Sawtooth Curtain Wipe Transition (Title -> Stage 1)
     if (gameState.phase === 'WIPE') {
         gameState.wipeProgress += dt * 2.1;
         if (gameState.wipeMode === 'IN' && gameState.wipeProgress >= 1) {
@@ -1926,7 +1898,7 @@ function update(dt) {
 
     if (gameState.phase === 'TITLE' || gameState.phase === 'GAMEOVER') return;
 
-    // Update Lead Character (Rudol-Poodle) Jump Physics & Sleigh History Buffer
+    // Jump Physics & Sleigh History Buffer
     party.vy += 1180 * dt;
     party.y += party.vy * dt;
     if (party.y >= GROUND_Y) {
@@ -1937,7 +1909,31 @@ function update(dt) {
     party.history.unshift({ y: party.y, vy: party.vy });
     if (party.history.length > 32) party.history.pop();
 
-    // Update Floating Score Popups & Sparks
+    // Update 10-Combo Falling Fish Snack! (고양이 입 위치를 정확히 추적해 낙하)
+    if (gameState.fishDrop) {
+        const sleighHist = party.history[Math.min(11, party.history.length - 1)];
+        const sleighX = gameState.phase === 'VICTORY' ? 132 : (party.leadX - 114);
+        const sleighY = gameState.phase === 'VICTORY' ? GROUND_Y : (sleighHist ? sleighHist.y : party.y);
+        const catMouthX = sleighX - 2;
+        const catMouthY = sleighY - 38;
+
+        gameState.fishDrop.wobble += dt * 10;
+        gameState.fishDrop.x += (catMouthX - gameState.fishDrop.x) * Math.min(1, dt * 8);
+        gameState.fishDrop.vy += 260 * dt;
+        gameState.fishDrop.y += gameState.fishDrop.vy * dt;
+
+        // 생선이 고양이 입에 닿으면 덥석 물고 먹는 연출 시작!
+        if (gameState.fishDrop.y >= catMouthY - 4) {
+            gameState.fishDrop = null;
+            gameState.catEatingTimer = 2.2; // 2.2초 동안 입에 물고 냠냠!
+            gameState.skillGauge = Math.min(100, gameState.skillGauge + 25);
+            audio.sfxFishEat();
+            spawnHitExplosion(catMouthX, catMouthY, 14);
+            addScore(1000, catMouthX, catMouthY - 26, '#f472b6');
+            gameState.speechBubble = { text: '냥! 맛있다🐟', timer: 1.5 };
+        }
+    }
+
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
         const ft = floatingTexts[i];
         ft.y += ft.vy * dt;
@@ -1953,7 +1949,6 @@ function update(dt) {
         if (p.life <= 0) particles.splice(i, 1);
     }
 
-    // Update Player Attack Projectiles
     for (let i = playerProjectiles.length - 1; i >= 0; i--) {
         const proj = playerProjectiles[i];
         if (!proj) continue;
@@ -1965,7 +1960,6 @@ function update(dt) {
             continue;
         }
 
-        // Hit Stage 1 Obstacles
         let consumed = false;
         for (let j = obstacles.length - 1; j >= 0; j--) {
             const obs = obstacles[j];
@@ -1984,7 +1978,6 @@ function update(dt) {
             continue;
         }
 
-        // Clash with Boss Ice Projectiles
         for (let j = bossProjectiles.length - 1; j >= 0; j--) {
             const bp = bossProjectiles[j];
             if (bp.destructible && Math.hypot(proj.x - bp.x, proj.y - bp.y) < bp.r + 16) {
@@ -1994,7 +1987,7 @@ function update(dt) {
                     bossProjectiles.splice(j, 1);
                     audio.sfxHitEnemy();
                     addCombo();
-                    addScore(200, bp.x, bp.y, '#67e8f9');
+                    addScore(200, bp.x, bp.y, '#a3e635');
                 }
                 consumed = true;
                 break;
@@ -2005,7 +1998,7 @@ function update(dt) {
             continue;
         }
 
-        // Hit Giant Ice Yeti Boss!
+        // Hit Grinch Boss!
         if (gameState.phase === 'BOSS' && boss.active && boss.state !== 'DEFEATED') {
             if (proj.x > boss.x - 62 && proj.x < boss.x + 50 && proj.y > boss.y - 195) {
                 boss.hp -= proj.dmg;
@@ -2026,7 +2019,6 @@ function update(dt) {
         }
     }
 
-    // Coin Collection (Rudol-Poodle + Entire Gift Sleigh Team can pick up coins!)
     for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
         if (gameState.phase === 'STAGE1') {
@@ -2060,7 +2052,6 @@ function update(dt) {
         }
     }
 
-    // ---------------- PHASE: STAGE 1 RUNNING ----------------
     if (gameState.phase === 'STAGE1') {
         gameState.stageDistance += gameState.scrollSpeed * dt;
         gameState.skillGauge = Math.min(100, gameState.skillGauge + dt * 3.5);
@@ -2070,7 +2061,6 @@ function update(dt) {
             nextSpawnDist += 215 + Math.random() * 65;
         }
 
-        // Update Obstacles
         for (let i = obstacles.length - 1; i >= 0; i--) {
             const obs = obstacles[i];
             obs.x -= (gameState.scrollSpeed + (obs.vxExtra || 0)) * dt;
@@ -2078,30 +2068,26 @@ function update(dt) {
                 obstacles.splice(i, 1);
                 continue;
             }
-            // Collision check against lead Rudol-Poodle
             if (Math.abs(obs.x - party.leadX) < 22 && party.y > GROUND_Y - 30) {
                 obstacles.splice(i, 1);
                 hurtPlayer();
             }
         }
 
-        // Reached the Estate Gate -> Trigger BOSS ENCOUNTER!
         if (gameState.stageDistance >= gameState.stageGoal) {
             obstacles = [];
             gameState.phase = 'BOSS_INTRO';
             gameState.bossIntroTimer = 2.4;
-            party.leadX = 205; // Step back slightly to give Boss room on the right!
+            party.leadX = 205;
             boss.active = true;
             boss.x = 430;
             boss.hp = boss.maxHp;
             boss.state = 'ENTER';
             audio.sfxWarning();
             audio.playBGM('BOSS');
-            gameState.speechBubble = { text: '조심해!', timer: 2.0 };
+            gameState.speechBubble = { text: '그린치다!', timer: 2.0 };
         }
     }
-
-    // ---------------- PHASE: BOSS INTRO ----------------
     else if (gameState.phase === 'BOSS_INTRO') {
         boss.x += (boss.targetX - boss.x) * Math.min(1, dt * 3.2);
         gameState.bossIntroTimer -= dt;
@@ -2112,8 +2098,6 @@ function update(dt) {
             gameState.phase = 'BOSS';
         }
     }
-
-    // ---------------- PHASE: GIANT ICE YETI BOSS BATTLE ----------------
     else if (gameState.phase === 'BOSS') {
         gameState.skillGauge = Math.min(100, gameState.skillGauge + dt * 5);
         if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
@@ -2131,10 +2115,9 @@ function update(dt) {
                 if (Math.random() < 0.5) gameState.speechBubble = { text: '조심해!', timer: 1.1 };
             }
         } else if (boss.state === 'WINDUP_BALL' && boss.stateTimer <= 0) {
-            // Hurl glowing cyan Giant Ice Ball!
             const highShot = Math.random() < 0.35;
             bossProjectiles.push({
-                type: 'ICE_ORB',
+                type: 'GRINCH_ORNAMENT',
                 x: boss.x - 68,
                 y: highShot ? GROUND_Y - 72 : GROUND_Y - 26,
                 vx: -205,
@@ -2142,7 +2125,6 @@ function update(dt) {
                 hp: 120,
                 destructible: true
             });
-            // Drop occasional bonus coin!
             if (Math.random() < 0.65) {
                 coins.push({
                     x: 90 + Math.random() * 120,
@@ -2155,11 +2137,10 @@ function update(dt) {
             boss.state = 'IDLE';
             boss.stateTimer = 1.15;
         } else if (boss.state === 'WINDUP_SLAM' && boss.stateTimer <= 0) {
-            // Ground Ice Shockwave!
             triggerScreenShake(7, 0.25);
             audio.sfxHitEnemy();
             bossProjectiles.push({
-                type: 'ICE_WAVE',
+                type: 'GRINCH_WAVE',
                 x: boss.x - 56,
                 y: GROUND_Y - 12,
                 vx: -250,
@@ -2171,7 +2152,6 @@ function update(dt) {
             boss.stateTimer = 1.35;
         }
 
-        // Update Boss Projectiles
         for (let i = bossProjectiles.length - 1; i >= 0; i--) {
             const bp = bossProjectiles[i];
             bp.x += bp.vx * dt;
@@ -2185,10 +2165,7 @@ function update(dt) {
             }
         }
     }
-
-    // ---------------- PHASE: VICTORY & FIREWORKS ----------------
     else if (gameState.phase === 'VICTORY') {
-        // Spawn celebratory pixel fireworks!
         if (Math.random() < dt * 3.5) {
             const fx = 55 + Math.random() * (W - 110);
             const fy = 75 + Math.random() * 145;
@@ -2207,7 +2184,6 @@ function update(dt) {
             if (fireworks[i].age >= fireworks[i].maxAge) fireworks.splice(i, 1);
         }
 
-        // Falling colorful confetti!
         if (confetti.length < 55) {
             const cCols = ['#fb7185', '#38bdf8', '#facc15', '#4ade80', '#ffffff'];
             confetti.push({
@@ -2251,7 +2227,6 @@ function defeatBossAndWin() {
  * 9. MAIN RENDER PIPELINE
  * ============================================================================ */
 function drawTitleLogoAndPrompt() {
-    // 1. ★ 실바니안 ★ (Vibrant Pink-Gold Pixel Gradient Logo)
     const pinkGoldGrad = ctx.createLinearGradient(0, 48, 0, 96);
     pinkGoldGrad.addColorStop(0, '#fff1f2');
     pinkGoldGrad.addColorStop(0.35, '#fb7185');
@@ -2262,35 +2237,29 @@ function drawTitleLogoAndPrompt() {
     drawPixelStar(W - 56, 76, 13, '#fde047', '#9a3412');
     drawPixelText('실바니안', W / 2, 76, 38, pinkGoldGrad, '#2e1065', 'center', 'ko');
 
-    // 2. 윈터 어드벤처 (Icy Cyan-Blue Pixel Gradient Logo)
     const iceGrad = ctx.createLinearGradient(0, 108, 0, 152);
     iceGrad.addColorStop(0, '#ffffff');
     iceGrad.addColorStop(0.45, '#67e8f9');
     iceGrad.addColorStop(1, '#0284c7');
     drawPixelText('윈터 어드벤처', W / 2, 128, 36, iceGrad, '#0c4a6e', 'center', 'ko');
 
-    // Blinking ▶ START 버튼을 누르세요
     if (Math.floor(gameState.time * 2.4) % 2 === 0) {
         drawPixelText('▶ START 버튼을 누르세요', W / 2, 186, 15, '#ffffff', '#0f172a', 'center', 'ko');
     }
 }
 
 function drawProjectilesAndEffects() {
-    // Player Projectiles
     for (const p of playerProjectiles) {
         const px = Math.round(p.x);
         const py = Math.round(p.y);
         if (p.type === 'CAT_STAR') {
-            // Black Cat's violet-gold star spell!
-            drawPixelStar(px, py, 8, '#e879f9', '#4c1d95');
+            drawPixelStar(px, py, 8, '#f472b6', '#831843');
         } else if (p.type === 'GIFT_TOSS') {
-            // Santa Sylvanian's flying wrapped gift box!
             pxRect(px - 7, py - 7, 14, 14, '#1e1b4b');
             pxRect(px - 6, py - 6, 12, 12, '#ef4444');
             pxRect(px - 1, py - 6, 3, 12, '#fde047');
             pxRect(px - 6, py - 1, 12, 3, '#fde047');
         } else if (p.type === 'GOLD_CHARGE') {
-            // Rudol-Poodle's golden jingle star!
             drawPixelStar(px, py, 9, '#fde047', '#b45309');
         } else if (p.type === 'RAINBOW_STAR') {
             const cols = ['#fb7185', '#fde047', '#4ade80', '#38bdf8'];
@@ -2298,33 +2267,32 @@ function drawProjectilesAndEffects() {
         }
     }
 
-    // Boss Ice Projectiles
+    // 그린치 보스의 공격 투사체 (초록 장난감 폭탄 오너먼트 & 초록 충격파!)
     for (const bp of bossProjectiles) {
         const bx = Math.round(bp.x);
         const by = Math.round(bp.y);
-        if (bp.type === 'ICE_ORB') {
-            pxCircle(bx, by, bp.r + 3, 'rgba(56, 189, 248, 0.35)');
-            pxCircle(bx, by, bp.r, '#38bdf8');
-            pxCircle(bx, by, bp.r - 5, '#bae6fd');
-            pxCircle(bx - 3, by - 3, bp.r - 11, '#ffffff');
+        if (bp.type === 'GRINCH_ORNAMENT') {
+            pxCircle(bx, by, bp.r + 3, 'rgba(132, 204, 22, 0.35)');
+            pxCircle(bx, by, bp.r, '#4ade80');
+            pxCircle(bx, by, bp.r - 5, '#a3e635');
+            // 빨간 크리스마스 리본 띠
+            pxRect(bx - 12, by - 2, 24, 5, '#dc2626');
+            pxRect(bx - 3, by - bp.r - 3, 6, 4, '#facc15');
         } else {
-            // Ground Ice Shockwave Spikes
             for (let s = 0; s < 3; s++) {
                 const sx = bx + s * 10;
-                pxRect(sx - 5, GROUND_Y - 28 + s * 5, 10, 28 - s * 5, '#38bdf8');
-                pxRect(sx - 3, GROUND_Y - 24 + s * 5, 5, 22 - s * 5, '#e0f2fe');
+                pxRect(sx - 5, GROUND_Y - 28 + s * 5, 10, 28 - s * 5, '#16a34a');
+                pxRect(sx - 3, GROUND_Y - 24 + s * 5, 5, 22 - s * 5, '#a3e635');
             }
         }
     }
 
-    // Explosion Sparks
     for (const pt of particles) {
         pxRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size, pt.color);
     }
 
-    // Floating Score Texts (+100, +200)
     for (const ft of floatingTexts) {
-        drawPixelText(ft.text, ft.x, ft.y, 13, ft.color, '#0f172a', 'center', 'en');
+        drawPixelText(ft.text, ft.x, ft.y, 13, ft.color, '#0f172a', 'center', 'ko');
     }
 }
 
@@ -2362,14 +2330,12 @@ function render() {
     ctx.clearRect(0, 0, W, H);
 
     ctx.save();
-    // Apply arcade hit screen-shake
     if (gameState.shakeTimer > 0) {
         const sx = (Math.random() * 2 - 1) * gameState.shakeMag;
         const sy = (Math.random() * 2 - 1) * gameState.shakeMag;
         ctx.translate(Math.round(sx), Math.round(sy));
     }
 
-    // Clip gameplay viewport above HUD
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, W, PLAY_H);
@@ -2377,16 +2343,13 @@ function render() {
 
     if (gameState.phase === 'TITLE' || (gameState.phase === 'WIPE' && gameState.wipeMode === 'IN')) {
         drawTitleBackground();
-        // Snowfall on Title Screen
         for (const s of snowParticles) {
             pxRect(s.x, s.y, s.r, s.r, '#ffffff');
         }
         drawTitleLogoAndPrompt();
     } else {
-        // STAGE 1, BOSS, VICTORY, GAMEOVER
         drawVillageBackground();
 
-        // Victory Fireworks in Night Sky
         if (gameState.phase === 'VICTORY') {
             for (const fw of fireworks) {
                 const p = fw.age / fw.maxAge;
@@ -2400,18 +2363,14 @@ function render() {
             }
         }
 
-        // Coins & Obstacles
         for (const c of coins) drawCoin(c);
         for (const obs of obstacles) drawObstacle(obs);
 
-        // Giant Ice Yeti Boss
+        // 그린치 보스 렌더링
         if (boss.active) {
-            drawIceYetiBoss();
+            drawGrinchBoss();
         }
 
-        // Draw Upgraded Party:
-        // Front: Rudol-Poodle (루돌푸들)
-        // Rear: Gift-Loaded Sleigh with Santa Sylvanian + Black Cat (선물 가득 썰매 + 산타 실바니안 + 검은 고양이)
         const celebrating = gameState.phase === 'VICTORY';
         const isAttacking = party.attackAnim > 0;
 
@@ -2424,21 +2383,24 @@ function render() {
         let sleighY = celebrating ? GROUND_Y : (sleighFrame ? sleighFrame.y : party.y);
         let sleighJumping = !celebrating && (sleighY < GROUND_Y - 2);
 
-        // 1. Reins connecting sleigh to Rudol-Poodle
         drawSleighReins(poodleX, poodleY, sleighX, sleighY);
-
-        // 2. Rear: Gift-Loaded Sleigh + Santa Sylvanian + Black Cat
         drawGiftSleighTeam(sleighX, sleighY, gameState.time, sleighJumping, isAttacking, celebrating);
-
-        // 3. Front: Rudol-Poodle
         drawRudolPoodle(poodleX, poodleY, gameState.time, poodleJumping, isAttacking, celebrating);
 
-        // Cute Speech Bubble ("조심해!", "해냈다!")
+        // 10콤보 달성 시 하늘에서 떨어지는 생선 간식 렌더링!
+        if (gameState.fishDrop) {
+            const fx = gameState.fishDrop.x + Math.sin(gameState.fishDrop.wobble) * 5;
+            const fy = gameState.fishDrop.y;
+            // 반짝이는 후광
+            pxCircle(fx, fy, 15, 'rgba(103, 232, 249, 0.25)');
+            drawPixelFish(fx, fy, 1.15, false);
+        }
+
         if (gameState.speechBubble) {
             const bx = celebrating ? W / 2 : Math.max(66, Math.min(W - 66, poodleX - 42));
             const by = celebrating ? GROUND_Y - 84 : poodleY - 78;
-            pxRect(bx - 36, by - 22, 72, 22, '#0f172a');
-            pxRect(bx - 34, by - 20, 68, 18, '#ffffff');
+            pxRect(bx - 38, by - 22, 76, 22, '#0f172a');
+            pxRect(bx - 36, by - 20, 72, 18, '#ffffff');
             pxRect(bx - 4, by, 8, 4, '#ffffff');
             ctx.fillStyle = '#0f172a';
             ctx.font = "bold 11px 'Galmuri11', sans-serif";
@@ -2447,26 +2409,21 @@ function render() {
             ctx.fillText(gameState.speechBubble.text, Math.round(bx), Math.round(by - 11));
         }
 
-        // Player & Boss Projectiles + Sparks + Score Popups
         drawProjectilesAndEffects();
 
-        // Foreground Snowfall
         for (const s of snowParticles) {
             pxRect(s.x, s.y, s.r, s.r, '#ffffff');
         }
 
-        // Victory Falling Confetti
         if (gameState.phase === 'VICTORY') {
             for (const cf of confetti) {
                 pxRect(cf.x, cf.y, 4, 3, cf.color);
             }
         }
 
-        // ---------------- PHASE UI OVERLAYS ----------------
         if (gameState.phase === 'STAGE1') {
             drawPixelText('STAGE 1', W / 2, 42, 16, '#ffffff', '#0f172a', 'center', 'en');
 
-            // Subtle Stage Progress Bar to Boss Gate
             const progW = 120;
             const progX = (W - progW) / 2;
             const progY = 60;
@@ -2476,14 +2433,12 @@ function render() {
             pxRect(progX, progY, Math.floor(progW * ratio), 4, '#38bdf8');
             pxCircle(progX + Math.floor(progW * ratio), progY + 2, 4, '#fde047');
 
-            // Top-right Combo Counter
             if (gameState.combo >= 2) {
                 drawPixelText(`${gameState.combo * 100}`, W - 18, 34, 13, '#ffffff', '#0f172a', 'right', 'en');
                 drawPixelText(`${gameState.combo} COMBO`, W - 18, 52, 10, '#fde047', '#0f172a', 'right', 'en');
             }
         }
         else if (gameState.phase === 'BOSS_INTRO') {
-            // Pulsing Red Warning Vignette on Screen Edges
             const warnAlpha = 0.22 + Math.abs(Math.sin(gameState.time * 10)) * 0.28;
             ctx.fillStyle = `rgba(220, 38, 38, ${warnAlpha})`;
             ctx.fillRect(0, 0, W, 14);
@@ -2493,12 +2448,11 @@ function render() {
 
             drawBossHealthBar();
 
-            // BOSS ENCOUNTER Banner
             pxRect(16, 178, W - 32, 74, 'rgba(9, 13, 24, 0.78)');
             pxRect(16, 178, W - 32, 3, '#f59e0b');
             pxRect(16, 249, W - 32, 3, '#f59e0b');
             drawPixelText('BOSS ENCOUNTER', W / 2, 200, 15, '#fbbf24', '#451a03', 'center', 'en');
-            drawPixelText('보스를 물리쳐라!', W / 2, 230, 18, '#fde047', '#451a03', 'center', 'ko');
+            drawPixelText('그린치를 물리쳐라!', W / 2, 230, 18, '#a3e635', '#052e16', 'center', 'ko');
         }
         else if (gameState.phase === 'BOSS') {
             drawBossHealthBar();
@@ -2507,7 +2461,6 @@ function render() {
             }
         }
         else if (gameState.phase === 'VICTORY') {
-            // Celebratory 승리! / VICTORY! Logo
             const winGrad = ctx.createLinearGradient(0, 165, 0, 225);
             winGrad.addColorStop(0, '#fff1f2');
             winGrad.addColorStop(0.45, '#ec4899');
@@ -2519,7 +2472,6 @@ function render() {
             vicGrad.addColorStop(1, '#ea580c');
             drawPixelText('VICTORY!', W / 2, 256, 20, vicGrad, '#431407', 'center', 'en');
 
-            // High Score & Golden CLEAR! Banner
             drawPixelText(`HIGH SCORE: ${highScore}`, W / 2, 528, 12, '#fef08a', '#0f172a', 'center', 'en');
 
             pxRect(24, 544, W - 48, 34, '#78350f');
@@ -2545,19 +2497,15 @@ function render() {
         }
     }
 
-    // Retro Jagged Curtain Wipe Overlay
     drawSawtoothCurtainWipe();
 
-    ctx.restore(); // End PLAY_H clip
-
-    // Always-visible Bottom Stone Arcade HUD
+    ctx.restore();
     drawPersistentArcadeHUD();
-
-    ctx.restore(); // End Screen Shake
+    ctx.restore();
 }
 
 /* ============================================================================
- * 10. INPUT BINDINGS (KEYBOARD + CANVAS TOUCH + EXTERNAL ARCADE DECK)
+ * 10. INPUT BINDINGS
  * ============================================================================ */
 let isHelpOpen = false;
 
@@ -2581,7 +2529,6 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
-// Direct Canvas Touch / Mouse Interaction
 canvas.addEventListener('pointerdown', (e) => {
     if (isHelpOpen) return;
     e.preventDefault();
@@ -2599,13 +2546,11 @@ canvas.addEventListener('pointerdown', (e) => {
         return;
     }
 
-    // Check if user tapped the bottom-left Rudol-Poodle Skill Badge on the canvas
     if (cx >= 6 && cx <= 62 && cy >= PLAY_H - 58 && cy <= PLAY_H && gameState.skillGauge >= 100) {
         handleSkill();
         return;
     }
 
-    // Left half of screen = Jump, Right half = Attack
     if (cx < W * 0.5) {
         handleJump();
     } else {
@@ -2613,7 +2558,6 @@ canvas.addEventListener('pointerdown', (e) => {
     }
 });
 
-// Tactile Arcade Control Deck Buttons
 function bindArcadeButton(btnId, actionFn) {
     const btn = document.getElementById(btnId);
     if (!btn) return;
@@ -2633,7 +2577,6 @@ bindArcadeButton('btnJump', handleJump);
 bindArcadeButton('btnAttack', handleAttack);
 bindArcadeButton('btnSkill', handleSkill);
 
-// Top Floating Mute & Help Buttons
 const muteBtn = document.getElementById('muteBtn');
 muteBtn.addEventListener('click', (e) => {
     e.stopPropagation();
