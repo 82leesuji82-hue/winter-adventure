@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 실바니안 윈터 어드벤처 - 16-Bit Retro Arcade -->
+<!-- 실바니안 윈터 어드벤처 - 16-Bit Retro Arcade (루돌푸들 & 산타 실바니안 + 검은 고양이 에디션) -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -278,10 +278,10 @@
             <div class="help-card">
                 <h3 class="help-title">🎄 게임 조작 가이드 🎄</h3>
                 <div class="help-list">
-                    <p>🦌 <strong style="color:#7dd3fc;">점프 (2단 점프):</strong> <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">↑</kbd> / 점프 버튼</p>
-                    <p>⚔️ <strong style="color:#fda4af;">공격 (눈사람/보스 타격):</strong> <kbd class="kbd-chip">Z</kbd> / <kbd class="kbd-chip">J</kbd> / 공격 버튼</p>
-                    <p>🌟 <strong style="color:#fcd34d;">팀 필살기:</strong> 게이지 100%일 때 <kbd class="kbd-chip">X</kbd> / <kbd class="kbd-chip">K</kbd> 또는 화면 좌측 하단 캐릭터 배지 터치!</p>
-                    <p style="color:#6ee7b7; padding-top:4px;">💡 팁: 눈덩이와 심술 눈사람은 점프로 피하거나 공격으로 부수면 콤보 점수가 올라갑니다!</p>
+                    <p>🐩 <strong style="color:#7dd3fc;">점프 (2단 점프):</strong> <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">↑</kbd> / 점프 버튼</p>
+                    <p>🎁 <strong style="color:#fda4af;">공격 (선물 & 별빛 콤보):</strong> <kbd class="kbd-chip">Z</kbd> / <kbd class="kbd-chip">J</kbd> / 공격 버튼</p>
+                    <p>🌟 <strong style="color:#fcd34d;">팀 필살기:</strong> 게이지 100%일 때 <kbd class="kbd-chip">X</kbd> / <kbd class="kbd-chip">K</kbd> 또는 좌측 하단 루돌푸들 배지 터치!</p>
+                    <p style="color:#6ee7b7; padding-top:4px;">💡 팁: 앞장서는 루돌푸들과 뒤따르는 선물 썰매(산타 실바니안 + 검은 고양이)가 시간차 점프로 함께 달립니다!</p>
                 </div>
                 <button id="closeHelpBtn" class="help-close-btn">확인 (닫기)</button>
             </div>
@@ -309,7 +309,7 @@
  * ============================================================================
  * 실바니안 윈터 어드벤처 (Sylvanian-inspired Winter Adventure)
  * 16-Bit Retro Vertical Arcade HTML5 Canvas Game
- * Single-file self-contained pixel-art rendering + Web Audio Chiptune Synthesizer
+ * Upgraded Party: 앞에는 루돌푸들 (초코 푸들 루돌프) + 뒤에는 선물 가득 산타 실바니안 썰매 & 검은 고양이!
  * ============================================================================
  */
 
@@ -588,31 +588,30 @@ const gameState = {
     victoryBonusApplied: false
 };
 
-// Lead runner physics + staggered follower history buffer
+// Lead runner (Rudolph Poodle) + trailing Gift-Loaded Sleigh (Santa Sylvanian + Black Cat)
 const party = {
-    leadX: 238, // Rudolph leads on the right side of the 4-hero formation!
+    leadX: 232, // 루돌푸들 (선두: 오른쪽 진행 방향)
     y: GROUND_Y,
     vy: 0,
     jumpsUsed: 0,
     maxJumps: 2,
     attackAnim: 0,
-    history: [], // Stores recent { y, jumping, atk } frames so followers jump in a cute wave!
+    history: [], // Stores recent { y, vy } frames so the gift sleigh & black cat follow with cute springy lag!
     members: [
-        { id: 'bunny', name: '눈사람 토끼', offsetX: -176, jumpDelay: 16 },
-        { id: 'cat',   name: '산타 고양이', offsetX: -118, jumpDelay: 11 },
-        { id: 'bear',  name: '트리 곰',     offsetX: -58,  jumpDelay: 6  },
-        { id: 'deer',  name: '루돌프',      offsetX: 0,    jumpDelay: 0  }
+        { id: 'sleigh_team', name: '선물 썰매 (산타 실바니안 + 검은 고양이)', offsetX: -112, jumpDelay: 11 },
+        { id: 'rudol_poodle', name: '루돌푸들', offsetX: 0, jumpDelay: 0 }
     ]
 };
 
 // Initialize party history
 function resetPartyHistory() {
+    party.leadX = 232;
     party.y = GROUND_Y;
     party.vy = 0;
     party.jumpsUsed = 0;
     party.attackAnim = 0;
     party.history = [];
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 32; i++) {
         party.history.push({ y: GROUND_Y, vy: 0 });
     }
 }
@@ -752,223 +751,309 @@ function drawPixelStar(cx, cy, outerR, color, outlineColor = '#78350f') {
 }
 
 /* ============================================================================
- * 4. THE 4 ADORABLE HERO PARTY SPRITES (Procedural 16-bit Pixel Art)
+ * 4. UPGRADED HERO SPRITES:
+ *    - 앞(선두): 루돌푸들 (초코 푸들 + 루돌프 뿔 & 빨간 코 & 방울 목걸이)
+ *    - 뒤(후열): 선물 상자 가득 실은 썰매 + 산타 실바니안 + 검은 고양이
+ *    - 둘 사이를 황금/빨강 고삐 리본으로 자연스럽게 연결!
  * ============================================================================ */
-function drawHeroMember(memberId, cx, footY, animTime, isJumping, isAttacking, isCelebrating) {
+
+// Draw Golden & Red Festive Reins connecting Rudol-Poodle and the Gift Sleigh
+function drawSleighReins(poodleX, poodleFootY, sleighX, sleighFootY) {
+    if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
+
+    const startX = Math.round(sleighX + 34); // Santa Sylvanian's hands
+    const startY = Math.round(sleighFootY - 34);
+    const endX = Math.round(poodleX - 4);    // Rudol-Poodle's collar
+    const endY = Math.round(poodleFootY - 24);
+
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const rx = startX + (endX - startX) * t;
+        // Subtle catenary sag in the reins + gentle bounce
+        const sag = Math.sin(t * Math.PI) * (7 + Math.sin(gameState.time * 12) * 2);
+        const ry = startY + (endY - startY) * t + sag;
+        pxRect(rx, ry, 3, 2, i % 2 === 0 ? '#facc15' : '#ef4444');
+    }
+    // Tiny golden jingle bell hanging at the center of the reins
+    const midX = (startX + endX) / 2;
+    const midY = (startY + endY) / 2 + 7 + Math.sin(gameState.time * 12) * 2;
+    pxCircle(midX, midY, 3, '#fde047');
+}
+
+// 1. 앞 캐릭터: 루돌푸들 (Rudol-Poodle - Choco Poodle with Rudolph Antlers & Red Nose!)
+function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrating) {
     const x = Math.round(cx);
-    const walkBob = (isJumping || isCelebrating) ? 0 : Math.round(Math.abs(Math.sin(animTime * 11)) * 4);
-    const danceBounce = isCelebrating ? Math.round(Math.abs(Math.sin(animTime * 9 + cx)) * 9) : 0;
-    const y = Math.round(footY - walkBob - danceBounce);
-    const step = Math.sin(animTime * 11);
+    const gallopBob = (isJumping || isCelebrating) ? 0 : Math.round(Math.abs(Math.sin(animTime * 12)) * 4);
+    const danceBounce = isCelebrating ? Math.round(Math.abs(Math.sin(animTime * 9 + 0.5)) * 10) : 0;
+    const y = Math.round(footY - gallopBob - danceBounce);
+    const step = Math.sin(animTime * 12);
+    const gallop = isJumping ? 4 : Math.round(step * 4);
 
-    // Ground soft shadow
-    const shadowScale = Math.max(0.4, 1 - (GROUND_Y - footY) / 140);
-    pxRect(x - 14 * shadowScale, GROUND_Y - 2, 28 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
+    // Ground shadow
+    const shadowScale = Math.max(0.45, 1 - (GROUND_Y - footY) / 140);
+    pxRect(x - 18 * shadowScale, GROUND_Y - 2, 36 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
 
-    // Invincibility blink
-    if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) {
-        return;
+    if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
+
+    // Choco Poodle Color Palette (Rich Dark Chocolate + Warm Cocoa Highlights)
+    const chocoDark  = '#3b1f14';
+    const chocoMid   = '#5c3120';
+    const chocoLight = '#7c452e';
+    const chocoCream = '#a86544';
+
+    const bodyY = y - 18;
+
+    // 1. Fluffy Pom-Pom Poodle Tail!
+    const tailWag = Math.round(Math.sin(animTime * 16) * 2);
+    pxRect(x - 18, bodyY - 5 + tailWag, 5, 3, chocoDark);
+    pxCircle(x - 20, bodyY - 8 + tailWag, 5, chocoMid);
+    pxCircle(x - 21, bodyY - 9 + tailWag, 3, chocoLight);
+
+    // 2. 4 Poodle Legs with Fluffy Ankle Puffs!
+    const drawPoodleLeg = (lx, ly, shade) => {
+        pxRect(lx, ly, 5, 10, shade);
+        // Fluffy poodle ankle cuff
+        pxCircle(lx + 2, ly + 6, 4, chocoLight);
+        pxRect(lx, ly + 8, 5, 3, chocoDark);
+    };
+    drawPoodleLeg(x - 13 - gallop * 0.55, y - 11, chocoDark);
+    drawPoodleLeg(x - 5 + gallop * 0.55, y - 11, chocoMid);
+    drawPoodleLeg(x + 4 - gallop * 0.55, y - 11, chocoDark);
+    drawPoodleLeg(x + 11 + gallop * 0.65, y - 11, chocoLight);
+
+    // 3. Curly Choco Poodle Torso
+    pxRect(x - 14, bodyY - 7, 28, 15, chocoDark);
+    pxRect(x - 12, bodyY - 9, 25, 13, chocoMid);
+    // Fluffy chest ruff
+    pxCircle(x + 11, bodyY - 3, 7, chocoLight);
+    pxCircle(x + 12, bodyY - 4, 4, chocoCream);
+
+    // 4. Festive Red & Green Harness Collar + Big Golden Jingle Bell
+    pxRect(x + 2, bodyY - 10, 11, 4, '#dc2626');
+    pxRect(x + 3, bodyY - 9, 9, 2, '#16a34a');
+    pxCircle(x + 13, bodyY - 3, 4, '#facc15');
+    pxRect(x + 12, bodyY - 3, 2, 2, '#a16207');
+
+    // 5. Curly Choco Poodle Head & Afro Top-Knot!
+    const headX = x + 9;
+    const headY = bodyY - 19;
+    pxCircle(headX, headY, 11, chocoDark);
+    pxCircle(headX, headY - 1, 10, chocoMid);
+
+    // Fluffy curly crown puff (signature poodle hair!)
+    pxCircle(headX - 3, headY - 10, 5, chocoLight);
+    pxCircle(headX + 2, headY - 11, 5, chocoMid);
+    pxCircle(headX + 6, headY - 9, 4, chocoLight);
+
+    // 6. Rudolph Antlers peeking through the curly poodle hair!
+    pxRect(headX - 2, headY - 21, 3, 10, '#fef3c7');
+    pxRect(headX - 6, headY - 19, 4, 3, '#fde68a');
+    pxRect(headX + 5, headY - 21, 3, 10, '#fef3c7');
+    pxRect(headX + 8, headY - 19, 4, 3, '#fde68a');
+
+    // 7. Floppy Curly Poodle Ear (bounces as it runs!)
+    const earBounce = isJumping ? -3 : Math.round(Math.abs(step) * 2);
+    pxCircle(headX - 7, headY - 1 - earBounce, 5, chocoDark);
+    pxCircle(headX - 8, headY + 4 - earBounce, 5, chocoDark);
+    pxCircle(headX - 7, headY + 2 - earBounce, 4, chocoLight);
+
+    // 8. Poodle Muzzle, Sparkling Eyes & Glowing Red Rudolph Nose!
+    pxCircle(headX + 7, headY + 2, 6, chocoLight);
+    pxCircle(headX + 8, headY + 2, 4, chocoCream);
+
+    // Expressive dark eyes with white sparkle
+    pxRect(headX + 3, headY - 4, 3, 4, '#0f172a');
+    pxRect(headX + 3, headY - 4, 1, 1, '#ffffff');
+    pxRect(headX + 9, headY - 4, 3, 4, '#0f172a');
+    pxRect(headX + 9, headY - 4, 1, 1, '#ffffff');
+
+    // Rosy cheek & happy open smile
+    pxRect(headX + 1, headY + 1, 3, 2, '#fb7185');
+    pxRect(headX + 7, headY + 5, 4, 2, '#fda4af');
+
+    // Glowing Red Rudolph Nose!
+    const noseGlow = Math.sin(animTime * 10) > 0;
+    if (noseGlow) {
+        pxCircle(headX + 13, headY + 1, 5, 'rgba(239, 68, 68, 0.35)');
+    }
+    pxCircle(headX + 13, headY + 1, 3, '#ef4444');
+    pxRect(headX + 12, headY, 2, 1, '#fecaca');
+
+    // Attack charge sparkle around antlers when attacking
+    if (isAttacking) {
+        drawPixelStar(headX + 18, headY - 8, 6, '#fde047', '#b45309');
+    }
+}
+
+// 2. 뒤 캐릭터 세트: 선물 상자를 가득 실은 산타 실바니안 썰매 + 검은 고양이
+function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCelebrating) {
+    const x = Math.round(cx);
+    const sleighGlide = (isJumping || isCelebrating) ? 0 : Math.round(Math.sin(animTime * 12) * 2);
+    const danceBounce = isCelebrating ? Math.round(Math.abs(Math.sin(animTime * 9)) * 7) : 0;
+    const y = Math.round(footY - sleighGlide - danceBounce);
+    const cargoBounce = isJumping ? -3 : Math.round(Math.abs(Math.sin(animTime * 12 + 0.8)) * 2);
+
+    // Long sleigh shadow
+    const shadowScale = Math.max(0.45, 1 - (GROUND_Y - footY) / 140);
+    pxRect(x - 46 * shadowScale, GROUND_Y - 2, 92 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
+
+    if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
+
+    // ------------------------------------------------------------------------
+    // A. BACK-HALF OF SLEIGH: MOUNTAIN OF WRAPPED CHRISTMAS GIFTS! (선물 상자 가득)
+    // ------------------------------------------------------------------------
+    const drawGiftBox = (gx, gy, gw, gh, boxCol, hiCol, ribCol, hasBow = true) => {
+        pxRect(gx - 1, gy - 1, gw + 2, gh + 2, '#1e1b4b'); // Crisp pixel outline
+        pxRect(gx, gy, gw, gh, boxCol);
+        pxRect(gx, gy, gw, 3, hiCol);
+        // Cross ribbon
+        const midX = gx + Math.floor(gw / 2) - 1;
+        const midY = gy + Math.floor(gh / 2) - 1;
+        pxRect(midX, gy, 3, gh, ribCol);
+        pxRect(gx, midY, gw, 2, ribCol);
+        // Top ribbon bow
+        if (hasBow) {
+            pxRect(midX - 3, gy - 3, 3, 3, ribCol);
+            pxRect(midX + 3, gy - 3, 3, 3, ribCol);
+            pxRect(midX, gy - 2, 3, 2, '#ffffff');
+        }
+    };
+
+    // Stacked gift boxes piled high in the back of the sleigh!
+    const gyBase = y - 16 + cargoBounce;
+    // Bottom layer gifts
+    drawGiftBox(x - 42, gyBase - 18, 20, 18, '#16a34a', '#4ade80', '#fde047', false); // Emerald green box
+    drawGiftBox(x - 24, gyBase - 20, 22, 20, '#2563eb', '#60a5fa', '#ffffff', false); // Royal blue box
+    // Middle layer gifts
+    drawGiftBox(x - 39, gyBase - 33, 18, 15, '#ec4899', '#f9a8d4', '#fef08a', true);  // Pink gift
+    drawGiftBox(x - 22, gyBase - 36, 19, 16, '#f59e0b', '#fcd34d', '#dc2626', true);  // Gold gift
+    // Top crown gift box!
+    drawGiftBox(x - 31, gyBase - 49, 16, 13, '#ef4444', '#fca5a5', '#fde047', true);  // Crimson top gift
+
+    // ------------------------------------------------------------------------
+    // B. BLACK CAT COMPANION (검은 고양이 - perched right beside Santa & gifts!)
+    // ------------------------------------------------------------------------
+    const catX = x - 11;
+    const catY = gyBase - 22 + (isAttacking ? -5 : 0);
+
+    // Curled black cat tail
+    pxRect(catX - 11, catY - 5, 5, 3, '#0f172a');
+    pxRect(catX - 13, catY - 10, 3, 6, '#1e293b');
+
+    // Black cat body & cute red festive bow tie
+    pxCircle(catX, catY - 7, 8, '#0f172a');
+    pxCircle(catX, catY - 8, 7, '#1e293b');
+    // Red collar & gold bell on black cat
+    pxRect(catX - 5, catY - 14, 11, 3, '#ef4444');
+    pxRect(catX + 1, catY - 13, 3, 3, '#fde047');
+
+    // Black cat head
+    pxCircle(catX + 1, catY - 21, 9, '#0f172a');
+    pxCircle(catX + 1, catY - 22, 8, '#1e293b');
+
+    // Pointy cat ears with lavender/pink inner ear
+    pxRect(catX - 7, catY - 33, 5, 6, '#0f172a');
+    pxRect(catX - 5, catY - 31, 2, 3, '#f472b6');
+    pxRect(catX + 4, catY - 33, 5, 6, '#0f172a');
+    pxRect(catX + 5, catY - 31, 2, 3, '#f472b6');
+
+    // Tiny Santa mini-cap tilted on one ear!
+    pxRect(catX - 8, catY - 35, 7, 4, '#dc2626');
+    pxCircle(catX - 9, catY - 34, 2, '#ffffff');
+
+    // Bright Golden-Amber Eyes (signature cute black cat look!) + Whiskers
+    pxRect(catX - 2, catY - 23, 3, 4, '#facc15');
+    pxRect(catX - 1, catY - 23, 1, 3, '#090d16');
+    pxRect(catX + 4, catY - 23, 3, 4, '#facc15');
+    pxRect(catX + 5, catY - 23, 1, 3, '#090d16');
+    pxRect(catX + 2, catY - 19, 2, 1, '#fb7185'); // Tiny pink nose
+    pxRect(catX - 9, catY - 20, 4, 1, '#64748b'); // Whiskers
+    pxRect(catX + 8, catY - 20, 4, 1, '#64748b');
+
+    // Raised paw casting magic when attacking!
+    const catPawY = (isAttacking || isCelebrating) ? catY - 17 : catY - 10;
+    pxCircle(catX + 8, catPawY, 3, '#1e293b');
+    if (isAttacking) {
+        drawPixelStar(catX + 14, catPawY - 4, 5, '#c084fc', '#3b0764');
     }
 
-    if (memberId === 'bunny') {
-        // 1. SNOWMAN BUNNY (눈사람 토끼)
-        // Feet
-        const lFoot = isJumping ? -2 : (step > 0 ? -2 : 0);
-        const rFoot = isJumping ? -2 : (step < 0 ? -2 : 0);
-        pxRect(x - 10, y - 4 + lFoot, 8, 4, '#cbd5e1');
-        pxRect(x + 2, y - 4 + rFoot, 8, 4, '#cbd5e1');
+    // ------------------------------------------------------------------------
+    // C. SANTA SYLVANIAN (산타 실바니안 - Chocolate Rabbit Santa driving sleigh!)
+    // ------------------------------------------------------------------------
+    const sanX = x + 15;
+    const sanY = y - 16;
 
-        // Plump Snowman Suit Lower Body
-        pxCircle(x, y - 15, 14, '#e2e8f0');
-        pxCircle(x - 1, y - 16, 12, '#ffffff');
-        // Coal buttons on snowman belly
-        pxRect(x + 3, y - 19, 3, 3, '#1e293b');
-        pxRect(x + 3, y - 13, 3, 3, '#1e293b');
+    // Cream & Chocolate-Ear Sylvanian Rabbit Head!
+    pxCircle(sanX, sanY - 24, 11, '#fffbeb');
+    pxCircle(sanX, sanY - 25, 10, '#ffffff');
 
-        // Cozy Red & Gold Scarf
-        pxRect(x - 11, y - 28, 22, 5, '#dc2626');
-        pxRect(x - 11, y - 26, 22, 1, '#fbbf24');
-        pxRect(x - 6, y - 23, 5, 8, '#dc2626');
-        pxRect(x - 6, y - 17, 5, 2, '#fbbf24');
+    // Tall Sylvanian Rabbit Ears with warm chocolate tips & pink inner ears
+    pxRect(sanX - 8, sanY - 47, 5, 15, '#fffbeb');
+    pxRect(sanX - 8, sanY - 47, 5, 4, '#78350f'); // Chocolate ear tip!
+    pxRect(sanX - 6, sanY - 42, 2, 9, '#fda4af');
 
-        // Cute Paws
-        const armSwing = isAttacking ? -6 : (isCelebrating ? -7 : Math.round(step * 3));
-        pxCircle(x + 11, y - 18 + armSwing, 4, '#ffffff');
-        pxCircle(x - 11, y - 18 - armSwing, 4, '#e2e8f0');
+    pxRect(sanX + 3, sanY - 47, 5, 15, '#fffbeb');
+    pxRect(sanX + 3, sanY - 47, 5, 4, '#78350f'); // Chocolate ear tip!
+    pxRect(sanX + 4, sanY - 42, 2, 9, '#fda4af');
 
-        // Bunny Head
-        pxCircle(x, y - 38, 12, '#f1f5f9');
-        pxCircle(x, y - 39, 11, '#ffffff');
+    // Red Santa Hat worn between the rabbit ears!
+    pxRect(sanX - 10, sanY - 35, 20, 4, '#ffffff');
+    pxRect(sanX - 7, sanY - 41, 14, 6, '#dc2626');
+    pxRect(sanX - 11, sanY - 43, 6, 5, '#ef4444');
+    pxCircle(sanX - 13, sanY - 41, 4, '#ffffff');
 
-        // Tall Bunny Ears with pink insides & tiny holly ribbon
-        pxRect(x - 9, y - 62, 6, 16, '#f8fafc');
-        pxRect(x - 7, y - 59, 3, 11, '#fda4af');
-        pxRect(x + 3, y - 62, 6, 16, '#f8fafc');
-        pxRect(x + 4, y - 59, 3, 11, '#fda4af');
-        // Red bow on ear
-        pxRect(x - 10, y - 49, 7, 4, '#ef4444');
-        pxRect(x - 7, y - 48, 2, 2, '#fde047');
+    // Santa Sylvanian Coat & Gold-Buckled Belt
+    pxRect(sanX - 10, sanY - 14, 20, 14, '#dc2626');
+    pxRect(sanX - 1, sanY - 14, 4, 14, '#ffffff');
+    pxRect(sanX - 10, sanY - 8, 20, 3, '#1e293b');
+    pxRect(sanX + 2, sanY - 9, 5, 5, '#facc15');
 
-        // Face (glossy dark eyes + rosy cheeks + cute nose)
-        pxRect(x - 3, y - 40, 3, 4, '#1e1b4b');
-        pxRect(x + 5, y - 40, 3, 4, '#1e1b4b');
-        pxRect(x - 3, y - 40, 1, 1, '#ffffff');
-        pxRect(x + 5, y - 40, 1, 1, '#ffffff');
-        pxRect(x - 6, y - 36, 3, 2, '#fda4af');
-        pxRect(x + 7, y - 36, 3, 2, '#fda4af');
-        pxRect(x + 2, y - 37, 2, 2, '#fb7185');
-    }
-    else if (memberId === 'cat') {
-        // 2. SANTA CAT (산타 고양이)
-        const leapOffset = isAttacking ? -8 : 0;
-        const cy = y + leapOffset;
+    // Sylvanian Face (glossy eyes + rosy cheeks + cute nose)
+    pxRect(sanX - 2, sanY - 26, 3, 4, '#1e1b4b');
+    pxRect(sanX + 5, sanY - 26, 3, 4, '#1e1b4b');
+    pxRect(sanX - 2, sanY - 26, 1, 1, '#ffffff');
+    pxRect(sanX + 5, sanY - 26, 1, 1, '#ffffff');
+    pxRect(sanX - 5, sanY - 22, 3, 2, '#fda4af');
+    pxRect(sanX + 7, sanY - 22, 3, 2, '#fda4af');
+    pxRect(sanX + 2, sanY - 23, 2, 2, '#fb7185');
 
-        // Fluffy White Tail
-        pxRect(x - 17, cy - 16, 7, 4, '#f1f5f9');
-        pxRect(x - 19, cy - 20, 5, 5, '#ffffff');
+    // Santa Arms holding the reins forward (or throwing gift magic on attack!)
+    const armLift = (isAttacking || isCelebrating) ? -6 : 0;
+    pxRect(sanX + 6, sanY - 13 + armLift, 11, 5, '#dc2626');
+    pxCircle(sanX + 18, sanY - 11 + armLift, 3, '#ffffff');
 
-        // Feet / Boots
-        const lFoot = isJumping ? -2 : (step < 0 ? -3 : 0);
-        const rFoot = isJumping ? -2 : (step > 0 ? -3 : 0);
-        pxRect(x - 9, cy - 5 + lFoot, 7, 5, '#ffffff');
-        pxRect(x + 3, cy - 5 + rFoot, 7, 5, '#ffffff');
+    // ------------------------------------------------------------------------
+    // D. ORNATE FESTIVE RED & GOLD SLEIGH BODY (Drawn in front to seat everyone!)
+    // ------------------------------------------------------------------------
+    // Golden Runners (Skis)
+    pxRect(x - 42, y - 4, 82, 3, '#f59e0b');
+    pxRect(x - 40, y - 3, 78, 2, '#fde047');
+    // Curved front ski tip
+    pxRect(x + 38, y - 7, 5, 4, '#f59e0b');
+    pxRect(x + 41, y - 11, 4, 5, '#fde047');
+    // Runner struts
+    pxRect(x - 28, y - 10, 4, 6, '#b45309');
+    pxRect(x + 22, y - 10, 4, 6, '#b45309');
 
-        // Red Santa Coat + White Fur Trim
-        pxRect(x - 11, cy - 24, 22, 17, '#dc2626');
-        pxRect(x - 12, cy - 9, 24, 4, '#ffffff'); // Bottom fur trim
-        pxRect(x - 2, cy - 24, 5, 17, '#ffffff'); // Vertical fur trim
-        pxRect(x - 11, cy - 16, 22, 3, '#1f2937'); // Belt
-        pxRect(x + 1, cy - 17, 5, 5, '#fbbf24');  // Gold Buckle
+    // Sleigh Crimson Hull
+    pxRect(x - 44, y - 22, 74, 14, '#991b1b');
+    pxRect(x - 42, y - 20, 70, 11, '#dc2626');
+    // Curved front dashboard of the sleigh
+    pxRect(x + 24, y - 26, 10, 17, '#dc2626');
+    pxRect(x + 30, y - 28, 6, 15, '#ef4444');
 
-        // Arms in red sleeves
-        const armY = (isAttacking || isCelebrating) ? -24 : -18;
-        pxRect(x - 15, cy + armY, 5, 6, '#dc2626');
-        pxRect(x - 15, cy + armY + 5, 5, 3, '#ffffff');
-        pxRect(x + 10, cy + armY, 6, 6, '#dc2626');
-        pxRect(x + 12, cy + armY + 5, 5, 3, '#ffffff');
+    // Golden Trim & Holly Wreath Emblem on Sleigh Side
+    pxRect(x - 44, y - 23, 76, 3, '#facc15');
+    pxRect(x - 42, y - 10, 72, 2, '#f59e0b');
+    pxCircle(x + 2, y - 15, 5, '#15803d');
+    pxRect(x + 1, y - 16, 3, 3, '#fde047');
 
-        // Kitten Head
-        pxCircle(x, cy - 35, 12, '#ffffff');
-        // Pointy Cat Ears
-        pxRect(x - 10, cy - 49, 6, 7, '#f8fafc');
-        pxRect(x - 8, cy - 47, 3, 4, '#fda4af');
-        pxRect(x + 4, cy - 49, 6, 7, '#f8fafc');
-        pxRect(x + 5, cy - 47, 3, 4, '#fda4af');
-
-        // Santa Hat
-        pxRect(x - 12, cy - 46, 24, 5, '#ffffff'); // Hat brim
-        pxRect(x - 10, cy - 53, 18, 7, '#dc2626');
-        pxRect(x - 8, cy - 58, 12, 5, '#ef4444');
-        pxRect(x - 13, cy - 54, 6, 5, '#dc2626');
-        pxCircle(x - 14, cy - 51, 4, '#ffffff'); // Pom-pom
-
-        // Kitten Eyes, Whiskers & Nose
-        pxRect(x - 3, cy - 37, 3, 4, '#1e1b4b');
-        pxRect(x + 5, cy - 37, 3, 4, '#1e1b4b');
-        pxRect(x - 3, cy - 37, 1, 1, '#ffffff');
-        pxRect(x + 5, cy - 37, 1, 1, '#ffffff');
-        pxRect(x + 2, cy - 34, 2, 2, '#fb7185');
-        // Whiskers
-        pxRect(x - 12, cy - 35, 4, 1, '#94a3b8');
-        pxRect(x + 10, cy - 35, 4, 1, '#94a3b8');
-    }
-    else if (memberId === 'bear') {
-        // 3. TREE BEAR (트리 곰)
-        // Warm Brown Bear Feet
-        const lFoot = isJumping ? -2 : (step > 0 ? -2 : 0);
-        const rFoot = isJumping ? -2 : (step < 0 ? -2 : 0);
-        pxRect(x - 9, y - 5 + lFoot, 7, 5, '#92400e');
-        pxRect(x + 2, y - 5 + rFoot, 7, 5, '#92400e');
-
-        // Layered Christmas Tree Costume!
-        // Bottom tier
-        pxRect(x - 16, y - 13, 32, 8, '#15803d');
-        pxRect(x - 14, y - 15, 28, 3, '#16a34a');
-        pxRect(x - 16, y - 6, 32, 2, '#dcfce7'); // Snow trim
-        // Middle tier
-        pxRect(x - 13, y - 23, 26, 9, '#15803d');
-        pxRect(x - 11, y - 25, 22, 3, '#22c55e');
-        // Ornaments & tinsel on tree suit
-        pxRect(x - 9, y - 11, 3, 3, '#ef4444');
-        pxRect(x + 6, y - 12, 3, 3, '#facc15');
-        pxRect(x - 2, y - 19, 3, 3, '#38bdf8');
-        pxRect(x + 5, y - 21, 3, 3, '#fb7185');
-        pxRect(x - 8, y - 20, 3, 3, '#fde047');
-
-        // Cute Brown Bear Paws
-        const pawLift = (isAttacking || isCelebrating) ? -5 : 0;
-        pxCircle(x - 13, y - 19 + pawLift, 4, '#b45309');
-        pxCircle(x + 13, y - 19 + pawLift, 4, '#b45309');
-
-        // Bear Head
-        pxCircle(x - 9, y - 44, 4, '#92400e'); // Left ear
-        pxCircle(x + 9, y - 44, 4, '#92400e'); // Right ear
-        pxCircle(x, y - 35, 11, '#b45309');
-        pxCircle(x + 1, y - 33, 5, '#fde68a'); // Cute tan muzzle
-
-        // Tree Hat + Golden Star Topper
-        pxRect(x - 10, y - 47, 20, 5, '#15803d');
-        pxRect(x - 7, y - 52, 14, 5, '#16a34a');
-        pxRect(x - 4, y - 56, 8, 4, '#22c55e');
-        drawPixelStar(x, y - 61, 5, '#fde047', '#a16207');
-
-        // Bear Face
-        pxRect(x - 3, y - 37, 3, 3, '#1c1917');
-        pxRect(x + 5, y - 37, 3, 3, '#1c1917');
-        pxRect(x + 1, y - 34, 3, 2, '#451a03');
-        pxRect(x - 6, y - 34, 3, 2, '#f87171');
-    }
-    else if (memberId === 'deer') {
-        // 4. RUDOLPH REINDEER (루돌프 사슴 - Lead Character!)
-        // Quadruped / Action Hero Reindeer Pose
-        const gallop = isJumping ? 4 : Math.round(step * 4);
-        const bodyY = y - 18;
-
-        // Cute Little Deer Tail
-        pxRect(x - 17, bodyY - 5, 5, 4, '#d97706');
-        pxRect(x - 18, bodyY - 7, 3, 3, '#fef3c7');
-
-        // 4 Legs with dark hooves
-        pxRect(x - 12 - gallop * 0.5, y - 11, 5, 9, '#b45309');
-        pxRect(x - 12 - gallop * 0.5, y - 3, 5, 3, '#451a03');
-
-        pxRect(x - 5 + gallop * 0.5, y - 11, 5, 9, '#92400e');
-        pxRect(x - 5 + gallop * 0.5, y - 3, 5, 3, '#451a03');
-
-        pxRect(x + 4 - gallop * 0.5, y - 11, 5, 9, '#92400e');
-        pxRect(x + 4 - gallop * 0.5, y - 3, 5, 3, '#451a03');
-
-        pxRect(x + 10 + gallop * 0.6, y - 11, 5, 9, '#d97706');
-        pxRect(x + 10 + gallop * 0.6, y - 3, 5, 3, '#451a03');
-
-        // Warm Fawn Body + Cream Belly
-        pxRect(x - 13, bodyY - 6, 26, 14, '#b45309');
-        pxRect(x - 11, bodyY - 8, 24, 12, '#d97706');
-        pxRect(x - 8, bodyY + 3, 18, 4, '#fde68a');
-
-        // Red Collar + Shiny Golden Jingle Bell
-        pxRect(x + 3, bodyY - 9, 11, 4, '#dc2626');
-        pxCircle(x + 12, bodyY - 4, 4, '#facc15');
-        pxRect(x + 11, bodyY - 4, 2, 2, '#a16207');
-
-        // Reindeer Head
-        pxCircle(x + 8, bodyY - 19, 11, '#d97706');
-        pxCircle(x + 13, bodyY - 16, 6, '#fde68a'); // Snout
-
-        // Ears & Cream Antlers
-        pxRect(x - 3, bodyY - 26, 5, 4, '#b45309');
-        // Left & Right Antlers
-        pxRect(x + 2, bodyY - 38, 3, 10, '#fef3c7');
-        pxRect(x - 2, bodyY - 36, 4, 3, '#fef3c7');
-        pxRect(x + 10, bodyY - 38, 3, 10, '#fef3c7');
-        pxRect(x + 13, bodyY - 36, 4, 3, '#fef3c7');
-
-        // Eyes & Glowing Red Rudolph Nose!
-        pxRect(x + 6, bodyY - 22, 3, 4, '#1c1917');
-        pxRect(x + 6, bodyY - 22, 1, 1, '#ffffff');
-        pxRect(x + 13, bodyY - 22, 3, 4, '#1c1917');
-        pxCircle(x + 19, bodyY - 17, 3, '#ef4444');
-        pxRect(x + 18, bodyY - 18, 2, 1, '#fecaca');
+    // Speed snow spray behind sleigh runners when running on ground
+    if (!isJumping && !isCelebrating && gameState.phase !== 'VICTORY') {
+        const spray = Math.floor(animTime * 18) % 3;
+        pxRect(x - 48 - spray * 4, y - 4, 4, 3, '#ffffff');
+        pxRect(x - 54 - spray * 5, y - 7, 3, 2, '#bae6fd');
     }
 }
 
@@ -992,7 +1077,7 @@ function drawNightSkyAndStars() {
             ctx.fillRect(s.x, s.y, s.size, s.size);
         }
     }
-    // Signature bright golden North Star near top-center (just like the video!)
+    // Signature bright golden North Star near top-center
     const starPulse = Math.sin(gameState.time * 5) > 0 ? 5 : 4;
     drawPixelStar(212, 114, starPulse, '#fde047', '#ca8a04');
 }
@@ -1098,6 +1183,11 @@ function drawTitleBackground() {
     };
     drawFenceSide(0);
     drawFenceSide(W - 95);
+
+    // Title Screen Hero Preview: Rudol-Poodle leading the Gift Sleigh at bottom center!
+    drawSleighReins(242, 512, 128, 512);
+    drawGiftSleighTeam(128, 512, gameState.time * 0.7, false, false, false);
+    drawRudolPoodle(242, 512, gameState.time * 0.7, false, false, false);
 }
 
 // Helper: Draw Snow-Laden Pine Tree
@@ -1381,7 +1471,7 @@ function drawIceYetiBoss() {
     pxRect(bx - 48, by - 146 + breath, 96, 98, furMid);
     pxRect(bx - 36, by - 134 + breath, 70, 82, '#1e3a5f'); // Dark icy chest plate
 
-    // Glowing Cyan Snowflake Emblem on Chest (matches the video!)
+    // Glowing Cyan Snowflake Emblem on Chest
     const cx = bx - 4;
     const cy = by - 92 + breath;
     pxRect(cx - 1, cy - 22, 3, 45, '#38bdf8');
@@ -1456,7 +1546,7 @@ function drawPersistentArcadeHUD() {
     pxRect(10, PLAY_H + 12, 4, 4, '#94a3b8');
     pxRect(W - 14, PLAY_H + 12, 4, 4, '#94a3b8');
 
-    // SCORE (Left) & LIVES (Right) matching the video's yellow/white pixel HUD!
+    // SCORE (Left) & LIVES (Right)
     const textY = PLAY_H + HUD_H / 2 + 2;
     drawPixelText('SCORE:', 20, textY, 12, '#f8fafc', '#090d16', 'left', 'en');
     drawPixelText(String(gameState.score), 98, textY, 12, '#fde047', '#090d16', 'left', 'en');
@@ -1465,7 +1555,7 @@ function drawPersistentArcadeHUD() {
     const livesColor = gameState.lives <= 1 ? '#fb7185' : '#fde047';
     drawPixelText(String(Math.max(0, gameState.lives)), 312, textY, 12, livesColor, '#090d16', 'left', 'en');
 
-    // Cute Skill / Fever Animal Icon Badge at bottom-left of playfield during gameplay
+    // Cute Rudol-Poodle Skill Badge at bottom-left of playfield during gameplay
     if (gameState.phase === 'STAGE1' || gameState.phase === 'BOSS_INTRO' || gameState.phase === 'BOSS') {
         const bx = 12;
         const by = PLAY_H - 50;
@@ -1480,14 +1570,19 @@ function drawPersistentArcadeHUD() {
         const fillH = Math.floor((gameState.skillGauge / 100) * 36);
         pxRect(bx + 3, by + 39 - fillH, 36, fillH, ready ? '#d97706' : '#0284c7');
 
-        // Cute animal head icon inside badge (matches video bottom-left badge!)
-        pxCircle(bx + 14, by + 15, 4, '#b45309');
-        pxCircle(bx + 28, by + 15, 4, '#b45309');
-        pxCircle(bx + 21, by + 23, 10, '#d97706');
-        pxCircle(bx + 21, by + 25, 5, '#fde68a');
-        pxRect(bx + 17, by + 21, 2, 3, '#1c1917');
-        pxRect(bx + 23, by + 21, 2, 3, '#1c1917');
-        pxRect(bx + 20, by + 24, 3, 2, '#ef4444');
+        // Cute Rudol-Poodle icon inside badge!
+        // Antlers
+        pxRect(bx + 15, by + 7, 2, 6, '#fef3c7');
+        pxRect(bx + 25, by + 7, 2, 6, '#fef3c7');
+        // Curly Choco Poodle Ears & Head
+        pxCircle(bx + 12, by + 22, 4, '#3b1f14');
+        pxCircle(bx + 30, by + 22, 4, '#3b1f14');
+        pxCircle(bx + 21, by + 22, 10, '#5c3120');
+        pxCircle(bx + 21, by + 13, 4, '#7c452e');
+        pxCircle(bx + 21, by + 25, 5, '#a86544');
+        pxRect(bx + 17, by + 20, 2, 3, '#0f172a');
+        pxRect(bx + 23, by + 20, 2, 3, '#0f172a');
+        pxCircle(bx + 21, by + 24, 2, '#ef4444'); // Red Rudolph nose!
 
         if (ready) {
             drawPixelText('MAX!', bx + 21, by - 6, 8, '#fde047', '#090d16', 'center', 'en');
@@ -1640,7 +1735,7 @@ function initNewRun() {
     boss.state = 'ENTER';
 }
 
-// Player Jump (Supports Double Jump + Staggered Wave for Party!)
+// Player Jump (Supports Double Jump + Staggered Wave for Gift Sleigh!)
 function handleJump() {
     audio.init();
     if (gameState.phase === 'TITLE') {
@@ -1667,7 +1762,7 @@ function handleJump() {
     }
 }
 
-// Player Party Attack!
+// Player Party Attack! (Rudol-Poodle Bell Wave + Santa Sylvanian Gift Toss + Black Cat Star Magic)
 function handleAttack() {
     audio.init();
     if (gameState.phase === 'TITLE') {
@@ -1682,15 +1777,17 @@ function handleAttack() {
     audio.sfxAttack();
 
     const baseY = party.y - 24;
-    // Santa Cat Red Crescent Slash + Tree Bear Green Star + Bunny Snow Star + Rudolph Golden Spark!
+    const sleighHist = party.history[11];
+    const sleighY = (sleighHist ? sleighHist.y : party.y) - 34;
+
     playerProjectiles.push(
-        { type: 'SLASH_RED', x: party.leadX - 90, y: baseY - 12, vx: 380, vy: -15, dmg: 65, life: 0.55 },
-        { type: 'STAR_GREEN', x: party.leadX - 48, y: baseY - 6, vx: 420, vy: 0, dmg: 65, life: 0.6 },
-        { type: 'GOLD_CHARGE', x: party.leadX + 16, y: baseY, vx: 450, vy: 8, dmg: 75, life: 0.35 }
+        { type: 'CAT_STAR', x: party.leadX - 115, y: sleighY - 8, vx: 395, vy: -10, dmg: 65, life: 0.6 },
+        { type: 'GIFT_TOSS', x: party.leadX - 88, y: sleighY - 4, vx: 425, vy: -18, dmg: 65, life: 0.6 },
+        { type: 'GOLD_CHARGE', x: party.leadX + 18, y: baseY, vx: 455, vy: 6, dmg: 75, life: 0.35 }
     );
 }
 
-// Team Rainbow Star Barrage Skill!
+// Team Rainbow Star & Gift Barrage Skill!
 function handleSkill() {
     audio.init();
     if (gameState.phase !== 'STAGE1' && gameState.phase !== 'BOSS') return;
@@ -1703,7 +1800,7 @@ function handleSkill() {
     triggerScreenShake(7, 0.35);
 
     floatingTexts.push({
-        text: '★ 팀 피버 어택! ★',
+        text: '★ 산타 썰매 선물 러시! ★',
         x: W / 2,
         y: 220,
         vy: -25,
@@ -1712,10 +1809,10 @@ function handleSkill() {
         color: '#fde047'
     });
 
-    // Unleash 14 rainbow star projectiles across the screen
+    // Unleash 14 rainbow star & festive gift projectiles across the screen
     for (let i = 0; i < 14; i++) {
         playerProjectiles.push({
-            type: 'RAINBOW_STAR',
+            type: i % 3 === 0 ? 'GIFT_TOSS' : 'RAINBOW_STAR',
             x: 60 + (i % 4) * 45,
             y: GROUND_Y - 22 - Math.random() * 115,
             vx: 360 + Math.random() * 150,
@@ -1829,7 +1926,7 @@ function update(dt) {
 
     if (gameState.phase === 'TITLE' || gameState.phase === 'GAMEOVER') return;
 
-    // Update Lead Character Jump Physics & Follower History Buffer
+    // Update Lead Character (Rudol-Poodle) Jump Physics & Sleigh History Buffer
     party.vy += 1180 * dt;
     party.y += party.vy * dt;
     if (party.y >= GROUND_Y) {
@@ -1929,7 +2026,7 @@ function update(dt) {
         }
     }
 
-    // Coin Collection (Any of the 4 cute heroes can pick up coins!)
+    // Coin Collection (Rudol-Poodle + Entire Gift Sleigh Team can pick up coins!)
     for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
         if (gameState.phase === 'STAGE1') {
@@ -1940,11 +2037,16 @@ function update(dt) {
             continue;
         }
         let picked = false;
-        for (const m of party.members) {
-            const mx = party.leadX + m.offsetX;
-            const hist = party.history[Math.min(m.jumpDelay, party.history.length - 1)];
-            const my = (hist ? hist.y : party.y) - 24;
-            if (Math.hypot(c.x - mx, c.y - my) < 28) {
+        const sleighHist = party.history[11];
+        const sleighY = (sleighHist ? sleighHist.y : party.y) - 24;
+        const hitPoints = [
+            { x: party.leadX, y: party.y - 24 },
+            { x: party.leadX - 75, y: sleighY },
+            { x: party.leadX - 115, y: sleighY },
+            { x: party.leadX - 150, y: sleighY }
+        ];
+        for (const pt of hitPoints) {
+            if (Math.hypot(c.x - pt.x, c.y - pt.y) < 30) {
                 picked = true;
                 break;
             }
@@ -1952,7 +2054,7 @@ function update(dt) {
         if (picked) {
             audio.sfxCoin();
             addCombo();
-            addScore(c.value, party.leadX - 160, party.y - 54, '#ffffff');
+            addScore(c.value, party.leadX - 110, party.y - 58, '#ffffff');
             spawnHitExplosion(c.x, c.y, 5);
             coins.splice(i, 1);
         }
@@ -1976,7 +2078,7 @@ function update(dt) {
                 obstacles.splice(i, 1);
                 continue;
             }
-            // Collision check against lead character
+            // Collision check against lead Rudol-Poodle
             if (Math.abs(obs.x - party.leadX) < 22 && party.y > GROUND_Y - 30) {
                 obstacles.splice(i, 1);
                 hurtPlayer();
@@ -2178,21 +2280,17 @@ function drawProjectilesAndEffects() {
     for (const p of playerProjectiles) {
         const px = Math.round(p.x);
         const py = Math.round(p.y);
-        if (p.type === 'SLASH_RED') {
-            // Santa Cat bright red crescent arc!
-            ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.arc(px, py, 18, -0.9, 0.9);
-            ctx.stroke();
-            ctx.strokeStyle = '#fecdd3';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(px + 2, py, 16, -0.7, 0.7);
-            ctx.stroke();
-        } else if (p.type === 'STAR_GREEN') {
-            drawPixelStar(px, py, 8, '#4ade80', '#14532d');
+        if (p.type === 'CAT_STAR') {
+            // Black Cat's violet-gold star spell!
+            drawPixelStar(px, py, 8, '#e879f9', '#4c1d95');
+        } else if (p.type === 'GIFT_TOSS') {
+            // Santa Sylvanian's flying wrapped gift box!
+            pxRect(px - 7, py - 7, 14, 14, '#1e1b4b');
+            pxRect(px - 6, py - 6, 12, 12, '#ef4444');
+            pxRect(px - 1, py - 6, 3, 12, '#fde047');
+            pxRect(px - 6, py - 1, 12, 3, '#fde047');
         } else if (p.type === 'GOLD_CHARGE') {
+            // Rudol-Poodle's golden jingle star!
             drawPixelStar(px, py, 9, '#fde047', '#b45309');
         } else if (p.type === 'RAINBOW_STAR') {
             const cols = ['#fb7185', '#fde047', '#4ade80', '#38bdf8'];
@@ -2311,39 +2409,34 @@ function render() {
             drawIceYetiBoss();
         }
 
-        // Draw the 4 Cute Hero Party Members!
+        // Draw Upgraded Party:
+        // Front: Rudol-Poodle (루돌푸들)
+        // Rear: Gift-Loaded Sleigh with Santa Sylvanian + Black Cat (선물 가득 썰매 + 산타 실바니안 + 검은 고양이)
         const celebrating = gameState.phase === 'VICTORY';
-        party.members.forEach((m, idx) => {
-            let drawX = party.leadX + m.offsetX;
-            let footY = party.y;
-            let jumping = false;
+        const isAttacking = party.attackAnim > 0;
 
-            if (celebrating) {
-                // Evenly spaced front-and-center celebratory lineup!
-                const spacing = [56, 136, 218, 298];
-                drawX = spacing[idx];
-                footY = GROUND_Y;
-            } else {
-                const frame = party.history[Math.min(m.jumpDelay, party.history.length - 1)];
-                footY = frame ? frame.y : party.y;
-                jumping = footY < GROUND_Y - 2;
-            }
+        let poodleX = celebrating ? 268 : party.leadX;
+        let poodleY = celebrating ? GROUND_Y : party.y;
+        let poodleJumping = !celebrating && (poodleY < GROUND_Y - 2);
 
-            drawHeroMember(
-                m.id,
-                drawX,
-                footY,
-                gameState.time + idx * 0.35,
-                jumping,
-                party.attackAnim > 0,
-                celebrating
-            );
-        });
+        const sleighFrame = party.history[Math.min(11, party.history.length - 1)];
+        let sleighX = celebrating ? 132 : (party.leadX - 114);
+        let sleighY = celebrating ? GROUND_Y : (sleighFrame ? sleighFrame.y : party.y);
+        let sleighJumping = !celebrating && (sleighY < GROUND_Y - 2);
+
+        // 1. Reins connecting sleigh to Rudol-Poodle
+        drawSleighReins(poodleX, poodleY, sleighX, sleighY);
+
+        // 2. Rear: Gift-Loaded Sleigh + Santa Sylvanian + Black Cat
+        drawGiftSleighTeam(sleighX, sleighY, gameState.time, sleighJumping, isAttacking, celebrating);
+
+        // 3. Front: Rudol-Poodle
+        drawRudolPoodle(poodleX, poodleY, gameState.time, poodleJumping, isAttacking, celebrating);
 
         // Cute Speech Bubble ("조심해!", "해냈다!")
         if (gameState.speechBubble) {
-            const bx = celebrating ? W / 2 : Math.max(66, Math.min(W - 66, party.leadX - 36));
-            const by = celebrating ? GROUND_Y - 82 : party.y - 78;
+            const bx = celebrating ? W / 2 : Math.max(66, Math.min(W - 66, poodleX - 42));
+            const by = celebrating ? GROUND_Y - 84 : poodleY - 78;
             pxRect(bx - 36, by - 22, 72, 22, '#0f172a');
             pxRect(bx - 34, by - 20, 68, 18, '#ffffff');
             pxRect(bx - 4, by, 8, 4, '#ffffff');
@@ -2383,7 +2476,7 @@ function render() {
             pxRect(progX, progY, Math.floor(progW * ratio), 4, '#38bdf8');
             pxCircle(progX + Math.floor(progW * ratio), progY + 2, 4, '#fde047');
 
-            // Top-right Combo Counter (matches video!)
+            // Top-right Combo Counter
             if (gameState.combo >= 2) {
                 drawPixelText(`${gameState.combo * 100}`, W - 18, 34, 13, '#ffffff', '#0f172a', 'right', 'en');
                 drawPixelText(`${gameState.combo} COMBO`, W - 18, 52, 10, '#fde047', '#0f172a', 'right', 'en');
@@ -2506,7 +2599,7 @@ canvas.addEventListener('pointerdown', (e) => {
         return;
     }
 
-    // Check if user tapped the bottom-left Animal Skill Badge on the canvas
+    // Check if user tapped the bottom-left Rudol-Poodle Skill Badge on the canvas
     if (cx >= 6 && cx <= 62 && cy >= PLAY_H - 58 && cy <= PLAY_H && gameState.skillGauge >= 100) {
         handleSkill();
         return;
