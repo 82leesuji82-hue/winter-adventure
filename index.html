@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 실바니안 윈터 어드벤처 - PC 조작키 안내, 코인 적립, 커스텀, 최고기록 & 아이디 저장 시스템 -->
+<!-- 실바니안 윈터 어드벤처 - 커스텀 7종 확장, 고난이도 코인 밸런스 & 실바니안 캐릭터 선택 시스템 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -202,9 +202,9 @@
             border: 2px solid #22d3ee;
             border-radius: 14px;
             padding: 14px;
-            max-width: 336px;
+            max-width: 342px;
             width: 100%;
-            max-height: 90%;
+            max-height: 92%;
             overflow-y: auto;
             text-align: center;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
@@ -268,7 +268,7 @@
             background: #1e293b;
             color: #cbd5e1;
             font-family: var(--pixel-font-ko);
-            font-size: 11px;
+            font-size: 10px;
             font-weight: bold;
             cursor: pointer;
         }
@@ -276,6 +276,11 @@
             background: #0891b2;
             border-color: #67e8f9;
             color: #fff;
+        }
+        #customListContainer {
+            max-height: 295px;
+            overflow-y: auto;
+            padding-right: 2px;
         }
         .custom-item {
             display: flex;
@@ -288,17 +293,28 @@
             margin-bottom: 6px;
             font-size: 11px;
             text-align: left;
+            gap: 6px;
+        }
+        .swatch-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            border: 1px solid #fff;
+            margin-right: 4px;
+            vertical-align: middle;
         }
         .equip-btn {
             background: #16a34a;
             border: 1px solid #86efac;
             color: #fff;
             border-radius: 6px;
-            padding: 4px 8px;
+            padding: 5px 8px;
             font-family: var(--pixel-font-ko);
             font-size: 10px;
             font-weight: bold;
             cursor: pointer;
+            white-space: nowrap;
         }
         .equip-btn.buy {
             background: #d97706;
@@ -389,25 +405,25 @@
                     <p style="margin:0 0 5px 0;">⬆️ <strong style="color:#7dd3fc;">점프 / 밤하늘 비행:</strong> <kbd class="kbd-chip">SPACE</kbd> 또는 <kbd class="kbd-chip">↑</kbd> / <kbd class="kbd-chip">W</kbd></p>
                     <p style="margin:0 0 5px 0;">⚔️ <strong style="color:#fda4af;">공격:</strong> <kbd class="kbd-chip">Z</kbd> 또는 <kbd class="kbd-chip">J</kbd> / <kbd class="kbd-chip">ENTER</kbd></p>
                     <p style="margin:0 0 5px 0;">🌟 <strong style="color:#fde047;">필살기 (게이지 100%):</strong> <kbd class="kbd-chip">X</kbd> 또는 <kbd class="kbd-chip">K</kbd></p>
-                    <p style="margin:0;">🪙 <strong style="color:#facc15;">코인 적립 & 커스텀:</strong> 코인 획득 시 득점 옆에 적립! 종료 후 루돌푸 옷·썰매·산타 변경 가능</p>
+                    <p style="margin:0;">🪙 <strong style="color:#facc15;">코인 적립 & 커스텀:</strong> 약 5판 이상 코인을 모아 루돌푸 옷·썰매·실바니안 친구들(각 7종)을 해금하세요!</p>
                 </div>
 
                 <button id="startFromGuideBtn" class="primary-btn">▶ 조작키 확인 완료! 게임 시작 (SPACE)</button>
             </div>
         </div>
 
-        <!-- 커스텀 상점 모달 (루돌푸 옷 / 썰매 커스텀 / 산타 캐릭터) -->
+        <!-- 커스텀 상점 모달 (각 7종: 루돌푸 옷 / 썰매 커스텀 / 실바니안 캐릭터) -->
         <div id="customModal" class="overlay-modal hidden">
             <div class="modal-card">
-                <h3 class="modal-title">🎨 윈터 커스텀 상점 🎨</h3>
+                <h3 class="modal-title">🎨 실바니안 윈터 커스텀 상점 🎨</h3>
                 <div style="font-size:11px; color:#fde047; margin-bottom:8px;">
                     [<span id="customIdText">GUEST</span>] 보유 코인: <strong id="customCoinText">0</strong> 🪙
                 </div>
 
                 <div class="tab-row">
-                    <button class="tab-btn active" data-tab="rudolph">🦌 루돌푸 옷</button>
-                    <button class="tab-btn" data-tab="sleigh">🛷 썰매 커스텀</button>
-                    <button class="tab-btn" data-tab="santa">🎅 산타 변경</button>
+                    <button class="tab-btn active" data-tab="rudolph">🦌 루돌푸 옷 (7)</button>
+                    <button class="tab-btn" data-tab="sleigh">🛷 썰매 (7)</button>
+                    <button class="tab-btn" data-tab="santa">🐰 실바니안 (7)</button>
                 </div>
 
                 <div id="customListContainer"></div>
@@ -468,28 +484,124 @@ const MAX_HITS_BEFORE_GAMEOVER = 4; // 4번째 피격 시 게임 종료
 const MAX_LEVEL = 10;
 
 /* ============================================================================
- * 0. CUSTOM CATALOG & PLAYER PROFILE PERSISTENCE (ID-BASED STORAGE)
+ * 0. CUSTOM CATALOG (각 카테고리 7종 + 5판 플레이 기준 고가 밸런싱)
  * ============================================================================ */
 const CUSTOM_CATALOG = {
     rudolph: [
-        { id: 'classic_red', name: '클래식 빨강 목도리', price: 0, scarf: '#dc2626', accent: '#16a34a', nose: '#ef4444' },
-        { id: 'royal_gold', name: '로열 골드 망토', price: 5, scarf: '#f59e0b', accent: '#fef08a', nose: '#fb7185' },
-        { id: 'ice_mint', name: '오로라 민트 스카프', price: 10, scarf: '#06b6d4', accent: '#a5f3fc', nose: '#f43f5e' }
+        { id: 'classic_red',   name: '1. 클래식 빨강 목도리',   price: 0,   scarf: '#dc2626', accent: '#16a34a', nose: '#ef4444' },
+        { id: 'royal_gold',    name: '2. 로열 골드 망토',       price: 250, scarf: '#f59e0b', accent: '#fef08a', nose: '#fb7185' },
+        { id: 'ice_mint',      name: '3. 오로라 민트 스카프',   price: 350, scarf: '#06b6d4', accent: '#a5f3fc', nose: '#f43f5e' },
+        { id: 'berry_pink',    name: '4. 스트로베리 리본 케이프', price: 480, scarf: '#ec4899', accent: '#fbcfe8', nose: '#e11d48' },
+        { id: 'violet_star',   name: '5. 미드나잇 퍼플 망토',   price: 620, scarf: '#7c3aed', accent: '#ddd6fe', nose: '#facc15' },
+        { id: 'forest_elf',    name: '6. 노르딕 포레스트 니트', price: 780, scarf: '#15803d', accent: '#fde047', nose: '#ef4444' },
+        { id: 'diamond_snow',  name: '7. 스노우 퀸 다이아 케이프', price: 950, scarf: '#38bdf8', accent: '#ffffff', nose: '#f472b6' }
     ],
     sleigh: [
-        { id: 'crimson_sleigh', name: '크림슨 산타 썰매', price: 0, body: '#dc2626', trim: '#facc15' },
-        { id: 'starlight_blue', name: '스타라이트 블루 썰매', price: 6, body: '#2563eb', trim: '#67e8f9' },
-        { id: 'berry_gold', name: '베리 골드 썰매', price: 12, body: '#db2777', trim: '#fde047' }
+        { id: 'crimson_sleigh',  name: '1. 크림슨 산타 썰매',     price: 0,    body: '#dc2626', trim: '#facc15' },
+        { id: 'starlight_blue',  name: '2. 스타라이트 블루 썰매', price: 280,  body: '#2563eb', trim: '#67e8f9' },
+        { id: 'berry_gold',      name: '3. 로즈베리 골드 썰매',   price: 400,  body: '#db2777', trim: '#fde047' },
+        { id: 'emerald_pine',    name: '4. 에메랄드 전나무 썰매', price: 540,  body: '#059669', trim: '#fef08a' },
+        { id: 'choco_caramel',   name: '5. 초코 카라멜 마차 썰매', price: 690, body: '#78350f', trim: '#fbbf24' },
+        { id: 'aurora_violet',   name: '6. 오로라 바이올렛 썰매', price: 850,  body: '#6d28d9', trim: '#a5f3fc' },
+        { id: 'crystal_palace',  name: '7. 크리스탈 스노우 썰매', price: 1050, body: '#0284c7', trim: '#ffffff' }
     ],
     santa: [
-        { id: 'classic_santa', name: '클래식 실바니안 산타', price: 0, suit: '#dc2626', hat: '#dc2626', trim: '#ffffff' },
-        { id: 'mint_santa', name: '윈터 민트 산타', price: 7, suit: '#0d9488', hat: '#0f766e', trim: '#fef08a' },
-        { id: 'berry_santa', name: '로즈베리 산타', price: 14, suit: '#e11d48', hat: '#be123c', trim: '#fff1f2' }
+        {
+            id: 'choco_rabbit',
+            name: '1. 초콜릿 토끼 산타 (프레야)',
+            price: 0,
+            species: 'RABBIT',
+            furMain: '#ffffff',
+            furLight: '#fffbeb',
+            earTip: '#78350f',
+            earInner: '#fda4af',
+            suit: '#dc2626',
+            hat: '#dc2626',
+            trim: '#ffffff'
+        },
+        {
+            id: 'walnut_squirrel',
+            name: '2. 호두 다람쥐 산타 (랄프)',
+            price: 300,
+            species: 'SQUIRREL',
+            furMain: '#b45309',
+            furLight: '#fde68a',
+            earTip: '#78350f',
+            earInner: '#fcd34d',
+            suit: '#15803d',
+            hat: '#166534',
+            trim: '#fef08a'
+        },
+        {
+            id: 'silk_cat',
+            name: '3. 실크 고양이 산타 (티파니)',
+            price: 450,
+            species: 'CAT',
+            furMain: '#f8fafc',
+            furLight: '#ffffff',
+            earTip: '#f472b6',
+            earInner: '#fbcfe8',
+            suit: '#ec4899',
+            hat: '#db2777',
+            trim: '#ffffff'
+        },
+        {
+            id: 'persian_cat',
+            name: '4. 페르시안 고양이 산타 (라이라)',
+            price: 600,
+            species: 'PERSIAN',
+            furMain: '#f1f5f9',
+            furLight: '#ffffff',
+            earTip: '#cbd5e1',
+            earInner: '#fda4af',
+            suit: '#0284c7',
+            hat: '#0369a1',
+            trim: '#e0f2fe'
+        },
+        {
+            id: 'toy_poodle',
+            name: '5. 토이 푸들 산타 (마일로)',
+            price: 750,
+            species: 'POODLE',
+            furMain: '#d97706',
+            furLight: '#fef3c7',
+            earTip: '#92400e',
+            earInner: '#fcd34d',
+            suit: '#7c3aed',
+            hat: '#6d28d9',
+            trim: '#fef08a'
+        },
+        {
+            id: 'fluffy_alpaca',
+            name: '6. 포근 알파카 산타 (피오나)',
+            price: 920,
+            species: 'ALPACA',
+            furMain: '#fef3c7',
+            furLight: '#fffbeb',
+            earTip: '#f59e0b',
+            earInner: '#fda4af',
+            suit: '#e11d48',
+            hat: '#be123c',
+            trim: '#fff1f2'
+        },
+        {
+            id: 'baby_penguin',
+            name: '7. 아기 펭귄 산타 (키피)',
+            price: 1150,
+            species: 'PENGUIN',
+            furMain: '#1e293b',
+            furLight: '#ffffff',
+            earTip: '#f97316',
+            earInner: '#fb923c',
+            suit: '#0d9488',
+            hat: '#0f766e',
+            trim: '#fef08a'
+        }
     ]
 };
 
-const STORAGE_KEY_PROFILES = 'sylvanian_winter_profiles_v1';
-const STORAGE_KEY_LAST_ID = 'sylvanian_winter_last_id_v1';
+const STORAGE_KEY_PROFILES = 'sylvanian_winter_profiles_v2';
+const STORAGE_KEY_LAST_ID = 'sylvanian_winter_last_id_v2';
 
 function sanitizeId(raw) {
     const cleaned = (raw || '').trim().replace(/\s+/g, '');
@@ -520,12 +632,12 @@ function createDefaultProfile(id) {
         equipped: {
             rudolph: 'classic_red',
             sleigh: 'crimson_sleigh',
-            santa: 'classic_santa'
+            santa: 'choco_rabbit'
         },
         unlocked: {
             rudolph: ['classic_red'],
             sleigh: ['crimson_sleigh'],
-            santa: ['classic_santa']
+            santa: ['choco_rabbit']
         }
     };
 }
@@ -852,7 +964,7 @@ const gameState = {
     bossIntroTimer: 0,
     victoryBonusApplied: false,
     victoryEarnedCoins: 0,
-    victoryRestartLockTimer: 0, // 승리 직후 연타로 1레벨 재시작되는 오입력 방지
+    victoryRestartLockTimer: 0,
     nightFlight: false,
     lastFlightBand: -1,
     fishDrop: null,
@@ -1118,7 +1230,7 @@ function drawHappyKid(kid, animTime) {
 }
 
 /* ============================================================================
- * 4. CUSTOMIZABLE HERO SPRITES: 루돌푸 옷, 썰매 커스텀, 산타 캐릭터
+ * 4. CUSTOMIZABLE HERO SPRITES: 루돌푸 옷(7종), 썰매(7종), 실바니안 캐릭터(7종)
  * ============================================================================ */
 function drawSleighReins(poodleX, poodleFootY, sleighX, sleighFootY) {
     if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
@@ -1185,8 +1297,8 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     pxCircle(x + 11, bodyY - 3, 7, chocoLight);
     pxCircle(x + 12, bodyY - 4, 4, chocoCream);
 
-    pxRect(x - 4, bodyY - 10, 17, 5, outfit.scarf);
-    pxRect(x - 2, bodyY - 9, 13, 2, outfit.accent);
+    pxRect(x - 6, bodyY - 10, 19, 6, outfit.scarf);
+    pxRect(x - 4, bodyY - 9, 15, 2, outfit.accent);
     pxCircle(x + 13, bodyY - 3, 4, outfit.scarf);
     pxRect(x + 12, bodyY - 3, 2, 2, outfit.accent);
 
@@ -1232,9 +1344,106 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     }
 }
 
+function drawSylvanianDriver(sanX, sanY, charItem, isAttacking, isCelebrating) {
+    const sp = charItem.species || 'RABBIT';
+
+    // 1) 종족별 귀/머리 장식 그리기
+    if (sp === 'RABBIT') {
+        // 초콜릿 토끼 긴 귀
+        pxRect(sanX - 8, sanY - 47, 5, 15, charItem.furMain);
+        pxRect(sanX - 8, sanY - 47, 5, 4, charItem.earTip);
+        pxRect(sanX - 6, sanY - 42, 2, 9, charItem.earInner);
+        pxRect(sanX + 3, sanY - 47, 5, 15, charItem.furMain);
+        pxRect(sanX + 3, sanY - 47, 5, 4, charItem.earTip);
+        pxRect(sanX + 4, sanY - 42, 2, 9, charItem.earInner);
+    } else if (sp === 'SQUIRREL') {
+        // 호두 다람쥐 둥근 귀 + 풍성한 꼬리
+        pxCircle(sanX - 13, sanY - 12, 7, charItem.furMain);
+        pxCircle(sanX - 14, sanY - 14, 5, charItem.furLight);
+        pxCircle(sanX - 7, sanY - 35, 4, charItem.furMain);
+        pxCircle(sanX - 7, sanY - 35, 2, charItem.earInner);
+        pxCircle(sanX + 7, sanY - 35, 4, charItem.furMain);
+        pxCircle(sanX + 7, sanY - 35, 2, charItem.earInner);
+    } else if (sp === 'CAT' || sp === 'PERSIAN') {
+        // 실크 고양이 / 페르시안 고양이 뾰족 귀
+        pxRect(sanX - 9, sanY - 39, 5, 6, charItem.furMain);
+        pxRect(sanX - 8, sanY - 41, 3, 3, charItem.earTip);
+        pxRect(sanX - 8, sanY - 38, 2, 3, charItem.earInner);
+        pxRect(sanX + 4, sanY - 39, 5, 6, charItem.furMain);
+        pxRect(sanX + 5, sanY - 41, 3, 3, charItem.earTip);
+        pxRect(sanX + 5, sanY - 38, 2, 3, charItem.earInner);
+    } else if (sp === 'POODLE') {
+        // 토이 푸들 복슬복슬 귀
+        pxCircle(sanX - 10, sanY - 25, 5, charItem.earTip);
+        pxCircle(sanX - 10, sanY - 20, 4, charItem.furMain);
+        pxCircle(sanX + 10, sanY - 25, 5, charItem.earTip);
+        pxCircle(sanX + 10, sanY - 20, 4, charItem.furMain);
+        pxCircle(sanX, sanY - 34, 6, charItem.furLight);
+    } else if (sp === 'ALPACA') {
+        // 알파카 쫑긋 귀 + 복슬 앞머리
+        pxRect(sanX - 7, sanY - 43, 4, 9, charItem.furMain);
+        pxRect(sanX - 6, sanY - 41, 2, 5, charItem.earInner);
+        pxRect(sanX + 3, sanY - 43, 4, 9, charItem.furMain);
+        pxRect(sanX + 4, sanY - 41, 2, 5, charItem.earInner);
+        pxCircle(sanX, sanY - 33, 7, charItem.furLight);
+    } else if (sp === 'PENGUIN') {
+        // 아기 펭귄 둥근 머리
+        pxCircle(sanX, sanY - 24, 11, charItem.furMain);
+    }
+
+    // 2) 머리 본체
+    pxCircle(sanX, sanY - 24, 11, charItem.furMain);
+    pxCircle(sanX, sanY - 25, 10, charItem.furLight);
+
+    if (sp === 'PENGUIN') {
+        pxCircle(sanX, sanY - 24, 11, charItem.furMain);
+        pxCircle(sanX + 2, sanY - 23, 8, charItem.furLight);
+    } else if (sp === 'PERSIAN') {
+        // 페르시안 복슬 볼털
+        pxCircle(sanX - 8, sanY - 22, 5, charItem.furLight);
+        pxCircle(sanX + 8, sanY - 22, 5, charItem.furLight);
+    }
+
+    // 3) 산타 모자
+    pxRect(sanX - 10, sanY - 35, 20, 4, charItem.trim);
+    pxRect(sanX - 7, sanY - 41, 14, 6, charItem.hat);
+    pxRect(sanX - 11, sanY - 43, 6, 5, charItem.suit);
+    pxCircle(sanX - 13, sanY - 41, 4, charItem.trim);
+
+    // 4) 산타 코트 & 벨트
+    pxRect(sanX - 10, sanY - 14, 20, 14, charItem.suit);
+    pxRect(sanX - 1, sanY - 14, 4, 14, charItem.trim);
+    pxRect(sanX - 10, sanY - 8, 20, 3, '#1e293b');
+    pxRect(sanX + 2, sanY - 9, 5, 5, '#facc15');
+
+    // 5) 눈·볼·코/부리 디테일
+    pxRect(sanX - 2, sanY - 26, 3, 4, '#1e1b4b');
+    pxRect(sanX + 5, sanY - 26, 3, 4, '#1e1b4b');
+    pxRect(sanX - 2, sanY - 26, 1, 1, '#ffffff');
+    pxRect(sanX + 5, sanY - 26, 1, 1, '#ffffff');
+    pxRect(sanX - 5, sanY - 22, 3, 2, '#fda4af');
+    pxRect(sanX + 7, sanY - 22, 3, 2, '#fda4af');
+
+    if (sp === 'PENGUIN') {
+        pxRect(sanX + 1, sanY - 23, 5, 3, '#f97316');
+        pxRect(sanX + 2, sanY - 22, 3, 1, '#fde047');
+    } else if (sp === 'CAT' || sp === 'PERSIAN') {
+        pxRect(sanX + 2, sanY - 23, 2, 2, '#f472b6');
+        pxRect(sanX - 8, sanY - 23, 3, 1, '#94a3b8');
+        pxRect(sanX + 8, sanY - 23, 3, 1, '#94a3b8');
+    } else {
+        pxRect(sanX + 2, sanY - 23, 2, 2, '#fb7185');
+    }
+
+    // 6) 팔
+    const armLift = (isAttacking || isCelebrating) ? -6 : 0;
+    pxRect(sanX + 6, sanY - 13 + armLift, 11, 5, charItem.suit);
+    pxCircle(sanX + 18, sanY - 11 + armLift, 3, charItem.trim);
+}
+
 function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCelebrating, isFlying) {
     const sleighItem = getEquippedItem('sleigh');
-    const santaItem = getEquippedItem('santa');
+    const charItem = getEquippedItem('santa');
     const x = Math.round(cx);
     const sleighGlide = (isJumping || isCelebrating || isFlying) ? 0 : Math.round(Math.sin(animTime * 12) * 2);
     const flightFloat = isFlying ? Math.round(Math.sin(animTime * 9 + 0.6) * 5) : 0;
@@ -1323,39 +1532,8 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
         pxRect(catX + 3, catY - 35 - heartFloat, 2, 2, '#f43f5e');
     }
 
-    const sanX = x + 15;
-    const sanY = y - 16;
-
-    pxCircle(sanX, sanY - 24, 11, '#fffbeb');
-    pxCircle(sanX, sanY - 25, 10, '#ffffff');
-    pxRect(sanX - 8, sanY - 47, 5, 15, '#fffbeb');
-    pxRect(sanX - 8, sanY - 47, 5, 4, '#78350f');
-    pxRect(sanX - 6, sanY - 42, 2, 9, '#fda4af');
-    pxRect(sanX + 3, sanY - 47, 5, 15, '#fffbeb');
-    pxRect(sanX + 3, sanY - 47, 5, 4, '#78350f');
-    pxRect(sanX + 4, sanY - 42, 2, 9, '#fda4af');
-
-    pxRect(sanX - 10, sanY - 35, 20, 4, santaItem.trim);
-    pxRect(sanX - 7, sanY - 41, 14, 6, santaItem.hat);
-    pxRect(sanX - 11, sanY - 43, 6, 5, santaItem.suit);
-    pxCircle(sanX - 13, sanY - 41, 4, santaItem.trim);
-
-    pxRect(sanX - 10, sanY - 14, 20, 14, santaItem.suit);
-    pxRect(sanX - 1, sanY - 14, 4, 14, santaItem.trim);
-    pxRect(sanX - 10, sanY - 8, 20, 3, '#1e293b');
-    pxRect(sanX + 2, sanY - 9, 5, 5, '#facc15');
-
-    pxRect(sanX - 2, sanY - 26, 3, 4, '#1e1b4b');
-    pxRect(sanX + 5, sanY - 26, 3, 4, '#1e1b4b');
-    pxRect(sanX - 2, sanY - 26, 1, 1, '#ffffff');
-    pxRect(sanX + 5, sanY - 26, 1, 1, '#ffffff');
-    pxRect(sanX - 5, sanY - 22, 3, 2, '#fda4af');
-    pxRect(sanX + 7, sanY - 22, 3, 2, '#fda4af');
-    pxRect(sanX + 2, sanY - 23, 2, 2, '#fb7185');
-
-    const armLift = (isAttacking || isCelebrating) ? -6 : 0;
-    pxRect(sanX + 6, sanY - 13 + armLift, 11, 5, santaItem.suit);
-    pxCircle(sanX + 18, sanY - 11 + armLift, 3, santaItem.trim);
+    // 선택된 실바니안 캐릭터 렌더링
+    drawSylvanianDriver(x + 15, y - 16, charItem, isAttacking, isCelebrating);
 
     pxRect(x - 42, y - 4, 82, 3, sleighItem.trim);
     pxRect(x - 40, y - 3, 78, 2, '#fef08a');
@@ -2236,18 +2414,18 @@ function spawnStageWave() {
     } else if (pattern === 1) {
         for (let i = 0; i < 4; i++) {
             coins.push({ x: startX + i * 36, y: baseY - 28, value: 100, coinAmt: 1, phase: i * 0.4 });
-            coins.push({ x: startX + i * 36, y: baseY - 72, value: 200, coinAmt: 2, phase: i * 0.4 + 1 });
+            coins.push({ x: startX + i * 36, y: baseY - 72, value: 200, coinAmt: 1, phase: i * 0.4 + 1 });
         }
     } else if (pattern === 2) {
         obstacles.push({ type: 'SNOWBALL', x: startX + 30, y: baseY, vxExtra: 52 + gameState.level * 4, hp: 1 });
-        coins.push({ x: startX + 30, y: baseY - 88, value: 200, coinAmt: 2, phase: 0 });
+        coins.push({ x: startX + 30, y: baseY - 88, value: 200, coinAmt: 1, phase: 0 });
         coins.push({ x: startX + 64, y: baseY - 88, value: 200, coinAmt: 2, phase: 0.5 });
         gameState.speechBubble = { text: '조심해!', timer: 1.25 };
     } else {
         obstacles.push({ type: 'SNOWMAN', x: startX + 20, y: baseY, hp: 1 });
         obstacles.push({ type: 'SNOWMAN', x: startX + 95, y: baseY, hp: 1 });
         for (let i = 0; i < 3; i++) {
-            coins.push({ x: startX + 20 + i * 38, y: baseY - 92, value: 200, coinAmt: 2, phase: i });
+            coins.push({ x: startX + 20 + i * 38, y: baseY - 92, value: 200, coinAmt: 1, phase: i });
         }
     }
 }
@@ -2604,7 +2782,7 @@ function update(dt) {
                     x: 90 + Math.random() * 120,
                     y: GROUND_Y - 85 - Math.random() * 35,
                     value: 200,
-                    coinAmt: 2,
+                    coinAmt: 1,
                     phase: Math.random()
                 });
             }
@@ -2703,7 +2881,7 @@ function defeatBossAndWin() {
         gameState.victoryBonusApplied = true;
         const leftHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
         const clearBonus = 5000 + leftHearts * 1000;
-        const clearCoinBonus = 10;
+        const clearCoinBonus = 15;
         gameState.score += clearBonus;
         gameState.runCoins += clearCoinBonus;
         gameState.victoryEarnedCoins = clearCoinBonus;
@@ -3023,7 +3201,7 @@ function render() {
 }
 
 /* ============================================================================
- * 10. MODALS, CUSTOM SHOP, LEADERBOARD & INPUT BINDINGS
+ * 10. MODALS, CUSTOM SHOP (7 ITEMS EACH), LEADERBOARD & INPUT BINDINGS
  * ============================================================================ */
 let activeModalId = 'startGuideModal';
 let activeCustomTab = 'rudolph';
@@ -3081,8 +3259,20 @@ function renderCustomShop() {
         const row = document.createElement('div');
         row.className = 'custom-item';
 
+        const swatchCol1 = item.scarf || item.body || item.furMain || '#fff';
+        const swatchCol2 = item.accent || item.trim || item.suit || '#facc15';
+
         const leftInfo = document.createElement('div');
-        leftInfo.innerHTML = `<div style="font-weight:bold; color:#f8fafc;">${item.name}</div><div style="color:#fcd34d; font-size:10px;">${item.price === 0 ? '기본 제공' : `가격: ${item.price} 🪙`}</div>`;
+        leftInfo.innerHTML = `
+            <div style="font-weight:bold; color:#f8fafc;">
+                <span class="swatch-dot" style="background:${swatchCol1};"></span>
+                <span class="swatch-dot" style="background:${swatchCol2};"></span>
+                ${item.name}
+            </div>
+            <div style="color:#fcd34d; font-size:10px; margin-top:2px;">
+                ${item.price === 0 ? '기본 제공' : `필요 코인: ${item.price} 🪙 (약 ${Math.max(5, Math.round(item.price / 55))}판 분량)`}
+            </div>
+        `;
 
         const actionBtn = document.createElement('button');
         if (isEquipped) {
@@ -3102,8 +3292,8 @@ function renderCustomShop() {
             actionBtn.textContent = `구매 (${item.price}🪙)`;
             actionBtn.onclick = () => {
                 if (prof.coins < item.price) {
-                    actionBtn.textContent = '코인 부족!';
-                    setTimeout(() => renderCustomShop(), 700);
+                    actionBtn.textContent = `코인 부족 (${prof.coins}/${item.price})`;
+                    setTimeout(() => renderCustomShop(), 850);
                     return;
                 }
                 prof.coins -= item.price;
