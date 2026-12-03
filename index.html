@@ -1,12 +1,11 @@
 <!DOCTYPE html>
-<!-- 실바니안 윈터 어드벤처 - 16-Bit Retro Arcade (루돌푸들 & 산타 실바니안 + 핑크 넥카라 고양이 & 그린치 에디션) -->
+<!-- 실바니안 윈터 어드벤처 - 16-Bit Retro Arcade (LV.1~10, 밤하늘 비행, 엘프 조우, 그린치 보스 & 아이들 선물 엔딩) -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>실바니안 윈터 어드벤처 - Retro Arcade</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Retro Pixel Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -203,7 +202,7 @@
             border: 2px solid #22d3ee;
             border-radius: 14px;
             padding: 18px;
-            max-width: 300px;
+            max-width: 310px;
             width: 100%;
             text-align: center;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
@@ -256,9 +255,7 @@
 <body>
 
 <div class="arcade-wrapper">
-    <!-- Arcade Screen Bezel -->
     <div class="crt-bezel" id="bezelContainer">
-        <!-- Sound & Restart Floating Controls -->
         <div class="top-controls">
             <button id="muteBtn" class="mini-btn" title="사운드 켜기/끄기">🔊 BGM</button>
             <button id="helpBtn" class="mini-btn" title="조작법 안내">❓ 조작</button>
@@ -268,22 +265,21 @@
         <div class="scanlines"></div>
         <div class="crt-vignette"></div>
 
-        <!-- Custom Help Modal Overlay -->
         <div id="helpModal" class="help-modal hidden">
             <div class="help-card">
                 <h3 class="help-title">🎄 게임 조작 가이드 🎄</h3>
                 <div class="help-list">
-                    <p>🐩 <strong style="color:#7dd3fc;">점프 (2단 점프):</strong> <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">↑</kbd> / 점프 버튼</p>
-                    <p>🎁 <strong style="color:#fda4af;">공격 (선물 & 별빛 콤보):</strong> <kbd class="kbd-chip">Z</kbd> / <kbd class="kbd-chip">J</kbd> / 공격 버튼</p>
-                    <p>🐟 <strong style="color:#f472b6;">10콤보 간식 타임:</strong> 10콤보 달성 시 하늘에서 생선이 떨어져 핑크 넥카라 고양이가 냠냠 먹습니다!</p>
-                    <p>🌟 <strong style="color:#fcd34d;">팀 필살기:</strong> 게이지 100%일 때 <kbd class="kbd-chip">X</kbd> / <kbd class="kbd-chip">K</kbd> 또는 좌측 하단 배지 터치!</p>
+                    <p>❤️ <strong style="color:#fb7185;">생명 하트 3개:</strong> 맞을 때마다 하트가 줄고, 4번째 피격 시 게임 오버!</p>
+                    <p>⬆️ <strong style="color:#7dd3fc;">점프 & 밤하늘 비행:</strong> <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">↑</kbd> (밤하늘 비행 구간에선 하늘을 날아올라요!)</p>
+                    <p>🎁 <strong style="color:#fda4af;">공격:</strong> <kbd class="kbd-chip">Z</kbd> / <kbd class="kbd-chip">J</kbd> / 공격 버튼</p>
+                    <p>🐟 <strong style="color:#f472b6;">10콤보 생선 간식:</strong> 10콤보마다 생선이 떨어져 핑크 넥카라 고양이가 냠냠 먹어요!</p>
+                    <p>🧝 <strong style="color:#4ade80;">레벨 1~10 & 엘프:</strong> LV.10까지 돌파하면 그린치 보스 등장! 중간에 엘프도 만납니다.</p>
                 </div>
                 <button id="closeHelpBtn" class="help-close-btn">확인 (닫기)</button>
             </div>
         </div>
     </div>
 
-    <!-- Tactile Arcade Buttons Outside Canvas -->
     <div class="control-deck" id="controlDeck">
         <button id="btnJump" class="arcade-btn btn-jump">
             <span>⬆️ 점프</span>
@@ -300,16 +296,6 @@
 </div>
 
 <script>
-/**
- * ============================================================================
- * 실바니안 윈터 어드벤처 (Sylvanian-inspired Winter Adventure)
- * Upgraded:
- * - 핫핑크 튜브형 넥카라 + 하얀 가슴털 + 초록빛 눈의 검은 고양이
- * - 10콤보 달성 시 생선이 떨어져 고양이가 입에 물고 먹는 이벤트 + 보너스 점수!
- * - 최종 보스: 크리스마스 선물을 훔치려는 심술쟁이 그린치(THE GRINCH)!
- * ============================================================================
- */
-
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
@@ -319,6 +305,9 @@ const H = 640;
 const HUD_H = 56;
 const PLAY_H = H - HUD_H; // 584
 const GROUND_Y = 516;
+const MAX_HEARTS = 3;
+const MAX_HITS_BEFORE_GAMEOVER = 4; // 4번 방해물/공격에 닿으면 게임 종료
+const MAX_LEVEL = 10;
 
 let highScore = 15000;
 try {
@@ -343,6 +332,7 @@ class ChiptuneAudio {
         this.currentTrack = null;
         this.stepIndex = 0;
         this.timerId = null;
+        this.lastHitTime = 0;
     }
 
     init() {
@@ -364,7 +354,7 @@ class ChiptuneAudio {
         } else {
             this.init();
             if (gameState.phase === 'TITLE') this.playBGM('TITLE');
-            else if (gameState.phase === 'STAGE1') this.playBGM('STAGE1');
+            else if (gameState.phase === 'STAGE1') this.playBGM(gameState.nightFlight ? 'FLIGHT' : 'STAGE1');
             else if (gameState.phase === 'BOSS') this.playBGM('BOSS');
             else if (gameState.phase === 'VICTORY') this.playBGM('VICTORY');
         }
@@ -431,11 +421,18 @@ class ChiptuneAudio {
         this.playTone(1318.51, 0.16, 'square', 0.07, null, 0.06);
     }
     sfxFishEat() {
-        // Cute kitty meow + happy snack chime!
         this.playTone(620, 0.11, 'triangle', 0.11, 880, 0);
         this.playTone(880, 0.14, 'triangle', 0.11, 740, 0.1);
         this.playTone(1046.5, 0.12, 'square', 0.08, null, 0.22);
         this.playTone(1318.5, 0.18, 'square', 0.08, null, 0.30);
+    }
+    sfxElfMeet() {
+        const chime = [783.99, 987.77, 1174.66, 1567.98];
+        chime.forEach((f, i) => this.playTone(f, 0.12, 'triangle', 0.09, null, i * 0.06));
+    }
+    sfxLevelUp() {
+        const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+        fanfare.forEach((f, i) => this.playTone(f, 0.1, 'square', 0.085, null, i * 0.05));
     }
     sfxAttack() {
         this.playTone(540, 0.09, 'sawtooth', 0.07, 210);
@@ -511,6 +508,21 @@ class ChiptuneAudio {
                     392, 293, 392, 293, 261, 196, 261, 0
                 ]
             },
+            FLIGHT: {
+                tempo: 132,
+                melody: [
+                    784, 0, 880, 0, 1046, 0, 880, 784,
+                    659, 0, 784, 0, 880, 0, 784, 0,
+                    784, 0, 987, 0, 1174, 0, 987, 784,
+                    880, 0, 784, 659, 784, 0, 1046, 0
+                ],
+                bass: [
+                    392, 0, 440, 0, 523, 0, 440, 392,
+                    330, 0, 392, 0, 440, 0, 392, 0,
+                    392, 0, 493, 0, 587, 0, 493, 392,
+                    440, 0, 392, 330, 392, 0, 523, 0
+                ]
+            },
             BOSS: {
                 tempo: 125,
                 melody: [
@@ -569,15 +581,16 @@ const gameState = {
     wipeProgress: 0,
     wipeMode: 'IN',
     score: 0,
-    lives: 3,
+    level: 1, // LV.1 ~ LV.10
+    hitsTaken: 0, // 0~3: 하트 3개 표시, 4번째 피격 시 게임 오버!
     combo: 0,
     comboTimer: 0,
     skillGauge: 45,
     skillActiveTimer: 0,
     time: 0,
     stageDistance: 0,
-    stageGoal: 2400,
-    scrollSpeed: 112,
+    stageGoal: 4200, // LV.1 ~ LV.10 구간 총 거리 (레벨당 약 420px)
+    baseScrollSpeed: 112,
     shakeTimer: 0,
     shakeMag: 0,
     invincibleTimer: 0,
@@ -585,9 +598,16 @@ const gameState = {
     speechBubble: null,
     bossIntroTimer: 0,
     victoryBonusApplied: false,
-    // 10콤보 달성 생선 간식 이벤트 상태!
-    fishDrop: null,    // { x, y, vy, wobble } 하늘에서 떨어지는 생선
-    catEatingTimer: 0  // 고양이가 입에 생선을 물고 냠냠 먹는 시간
+    // 밤하늘 비행 모드 상태
+    nightFlight: false,
+    flightBannerTimer: 0,
+    lastFlightBand: -1,
+    // 10콤보 생선 간식 상태
+    fishDrop: null,
+    catEatingTimer: 0,
+    // 중간 엘프 등장 이벤트 상태
+    elfEncounter: null, // { x, y, timer, cheered }
+    nextElfDist: 650
 };
 
 const party = {
@@ -607,13 +627,13 @@ function resetPartyHistory() {
     party.jumpsUsed = 0;
     party.attackAnim = 0;
     party.history = [];
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 36; i++) {
         party.history.push({ y: GROUND_Y, vy: 0 });
     }
 }
 resetPartyHistory();
 
-// Boss Object: THE GRINCH (심술쟁이 그린치!)
+// Final Boss: THE GRINCH
 const boss = {
     active: false,
     x: 420,
@@ -621,11 +641,18 @@ const boss = {
     y: GROUND_Y,
     hp: 5000,
     maxHp: 5000,
-    state: 'ENTER', // 'ENTER' | 'IDLE' | 'WINDUP_BALL' | 'WINDUP_SLAM' | 'DEFEATED'
+    state: 'ENTER',
     stateTimer: 0,
     hitFlash: 0,
     attackCount: 0
 };
+
+// Happy Kids receiving gifts in Victory Ending!
+const endingKids = [
+    { x: 185, y: GROUND_Y, colorShirt: '#38bdf8', hairColor: '#78350f', hasGift: false, phase: 0 },
+    { x: 225, y: GROUND_Y, colorShirt: '#f472b6', hairColor: '#facc15', hasGift: false, phase: 1.6 },
+    { x: 265, y: GROUND_Y, colorShirt: '#4ade80', hairColor: '#3b1f14', hasGift: false, phase: 3.1 }
+];
 
 let snowParticles = [];
 let stars = [];
@@ -640,13 +667,13 @@ let fireworks = [];
 let confetti = [];
 let nextSpawnDist = 180;
 
-for (let i = 0; i < 42; i++) {
+for (let i = 0; i < 52; i++) {
     stars.push({
         x: Math.floor(Math.random() * W),
-        y: Math.floor(Math.random() * 260),
-        size: Math.random() < 0.22 ? 2 : 1,
+        y: Math.floor(Math.random() * 340),
+        size: Math.random() < 0.25 ? 2 : 1,
         phase: Math.random() * Math.PI * 2,
-        gold: Math.random() < 0.25
+        gold: Math.random() < 0.28
     });
 }
 for (let i = 0; i < 65; i++) {
@@ -720,6 +747,35 @@ function drawPixelText(text, x, y, size, fill, outline = '#111625', align = 'cen
     ctx.restore();
 }
 
+function drawPixelHeart(cx, cy, filled = true, scale = 1) {
+    const x = Math.round(cx);
+    const y = Math.round(cy);
+    const s = scale;
+    const mainCol = filled ? '#fb7185' : '#334155';
+    const hiCol   = filled ? '#fecdd3' : '#475569';
+    const outCol  = '#090d16';
+
+    // Outline
+    pxRect(x - 7 * s, y - 5 * s, 6 * s, 4 * s, outCol);
+    pxRect(x + 1 * s, y - 5 * s, 6 * s, 4 * s, outCol);
+    pxRect(x - 8 * s, y - 2 * s, 16 * s, 5 * s, outCol);
+    pxRect(x - 6 * s, y + 3 * s, 12 * s, 3 * s, outCol);
+    pxRect(x - 4 * s, y + 6 * s, 8 * s, 2 * s, outCol);
+    pxRect(x - 1 * s, y + 8 * s, 3 * s, 2 * s, outCol);
+
+    // Fill
+    pxRect(x - 6 * s, y - 4 * s, 5 * s, 3 * s, mainCol);
+    pxRect(x + 1 * s, y - 4 * s, 5 * s, 3 * s, mainCol);
+    pxRect(x - 7 * s, y - 2 * s, 14 * s, 4 * s, mainCol);
+    pxRect(x - 5 * s, y + 2 * s, 10 * s, 3 * s, mainCol);
+    pxRect(x - 3 * s, y + 5 * s, 6 * s, 2 * s, mainCol);
+    pxRect(x - 1 * s, y + 7 * s, 2 * s, 2 * s, mainCol);
+
+    if (filled) {
+        pxRect(x - 5 * s, y - 3 * s, 2 * s, 2 * s, hiCol);
+    }
+}
+
 function drawPixelStar(cx, cy, outerR, color, outlineColor = '#78350f') {
     const rx = Math.round(cx);
     const ry = Math.round(cy);
@@ -736,28 +792,23 @@ function drawPixelStar(cx, cy, outerR, color, outlineColor = '#78350f') {
     pxRect(rx - 1, ry - 1, 3, 3, '#ffffff');
 }
 
-// 귀여운 도트 생선 스프라이트 (떨어질 때 & 고양이가 물고 먹을 때 공용!)
 function drawPixelFish(cx, cy, scale = 1, flipX = false) {
     ctx.save();
     ctx.translate(Math.round(cx), Math.round(cy));
     if (flipX) ctx.scale(-1, 1);
     ctx.scale(scale, scale);
 
-    // 외곽선 (진한 남색)
     pxRect(-10, -5, 17, 10, '#0f172a');
     pxRect(6, -6, 6, 12, '#0f172a');
 
-    // 은빛 & 하늘빛 생선 몸통
     pxRect(-9, -4, 15, 8, '#38bdf8');
     pxRect(-8, -3, 13, 4, '#bae6fd');
-    pxRect(-7, -2, 10, 2, '#ffffff'); // 반짝이는 등 비늘
+    pxRect(-7, -2, 10, 2, '#ffffff');
 
-    // 꼬리지느러미 & 등지느러미
     pxRect(7, -5, 4, 4, '#0284c7');
     pxRect(7, 1, 4, 4, '#0284c7');
     pxRect(-2, -7, 5, 2, '#0284c7');
 
-    // 아가미 & 눈
     pxRect(-4, -3, 1, 6, '#0369a1');
     pxRect(-7, -2, 2, 2, '#0f172a');
     pxRect(-7, -2, 1, 1, '#ffffff');
@@ -765,12 +816,91 @@ function drawPixelFish(cx, cy, scale = 1, flipX = false) {
     ctx.restore();
 }
 
-/* ============================================================================
- * 4. HERO SPRITES:
- *    - 앞(선두): 루돌푸들 (초코 푸들 루돌프)
- *    - 뒤(후열): 선물 상자 가득 썰매 + 산타 실바니안 + 핫핑크 튜브 넥카라 검은 고양이!
- * ============================================================================ */
+// 귀여운 크리스마스 요정 엘프 캐릭터!
+function drawChristmasElf(cx, footY, animTime) {
+    const x = Math.round(cx);
+    const bounce = Math.round(Math.abs(Math.sin(animTime * 8)) * 5);
+    const y = Math.round(footY - bounce);
 
+    // 그림자
+    pxRect(x - 14, GROUND_Y - 2, 28, 4, 'rgba(12, 22, 45, 0.45)');
+
+    // 녹색 엘프 바지 & 뾰족 신발
+    pxRect(x - 7, y - 12, 5, 12, '#15803d');
+    pxRect(x + 2, y - 12, 5, 12, '#15803d');
+    pxRect(x - 9, y - 4, 8, 4, '#16a34a');
+    pxRect(x + 2, y - 4, 8, 4, '#16a34a');
+
+    // 초록 엘프 튜닉 & 빨간 벨트
+    pxRect(x - 9, y - 24, 18, 13, '#16a34a');
+    pxRect(x - 9, y - 15, 18, 3, '#dc2626');
+    pxRect(x - 2, y - 16, 4, 5, '#facc15');
+    // 흰 깃
+    pxRect(x - 6, y - 24, 12, 3, '#ffffff');
+
+    // 얼굴 & 뾰족한 엘프 귀
+    pxCircle(x, y - 32, 8, '#fde68a');
+    pxRect(x - 11, y - 33, 4, 3, '#fcd34d');
+    pxRect(x + 7, y - 33, 4, 3, '#fcd34d');
+
+    // 눈 & 볼터치
+    pxRect(x - 4, y - 33, 2, 3, '#0f172a');
+    pxRect(x + 2, y - 33, 2, 3, '#0f172a');
+    pxRect(x - 5, y - 30, 2, 2, '#fb7185');
+    pxRect(x + 3, y - 30, 2, 2, '#fb7185');
+
+    // 뾰족한 크리스마스 엘프 모자 + 금방울
+    pxRect(x - 9, y - 40, 18, 4, '#ffffff');
+    pxRect(x - 7, y - 47, 14, 7, '#16a34a');
+    pxRect(x - 4, y - 53, 8, 6, '#15803d');
+    pxRect(x - 1, y - 57, 4, 4, '#16a34a');
+    pxCircle(x + 2, y - 58, 3, '#facc15');
+
+    // 흔드는 손에 든 작은 별 지팡이
+    const wave = Math.round(Math.sin(animTime * 10) * 3);
+    pxRect(x - 15, y - 24 + wave, 6, 3, '#fde68a');
+    drawPixelStar(x - 17, y - 29 + wave, 5, '#fde047', '#b45309');
+}
+
+// 엔딩에서 선물을 받고 행복해하는 아이들!
+function drawHappyKid(kid, animTime) {
+    const x = Math.round(kid.x);
+    const happyJump = kid.hasGift ? Math.round(Math.abs(Math.sin(animTime * 9 + kid.phase)) * 8) : 0;
+    const y = Math.round(kid.y - happyJump);
+
+    pxRect(x - 12, GROUND_Y - 2, 24, 4, 'rgba(12, 22, 45, 0.45)');
+
+    // 다리
+    pxRect(x - 6, y - 10, 4, 10, '#1e3a8a');
+    pxRect(x + 2, y - 10, 4, 10, '#1e3a8a');
+
+    // 옷
+    pxRect(x - 8, y - 21, 16, 12, kid.colorShirt);
+
+    // 머리 & 머리카락
+    pxCircle(x, y - 28, 7, '#fde68a');
+    pxRect(x - 7, y - 35, 14, 5, kid.hairColor);
+
+    // 행복한 눈 & 웃는 입
+    pxRect(x - 4, y - 29, 3, 2, '#0f172a');
+    pxRect(x + 1, y - 29, 3, 2, '#0f172a');
+    pxRect(x - 2, y - 25, 4, 2, '#fb7185');
+
+    // 선물 상자를 두 손에 꼭 안고 기뻐하는 모습!
+    if (kid.hasGift) {
+        pxRect(x - 6, y - 20, 12, 10, '#ef4444');
+        pxRect(x - 1, y - 20, 2, 10, '#fde047');
+        pxRect(x - 6, y - 16, 12, 2, '#fde047');
+
+        // 머리 위로 떠오르는 행복 하트!
+        const hOff = Math.round((animTime * 16 + kid.phase * 4) % 12);
+        drawPixelHeart(x, y - 44 - hOff, true, 0.75);
+    }
+}
+
+/* ============================================================================
+ * 4. HERO SPRITES: 루돌푸들 + 선물 썰매(산타 실바니안 + 핫핑크 넥카라 검은 고양이)
+ * ============================================================================ */
 function drawSleighReins(poodleX, poodleFootY, sleighX, sleighFootY) {
     if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
 
@@ -792,17 +922,19 @@ function drawSleighReins(poodleX, poodleFootY, sleighX, sleighFootY) {
     pxCircle(midX, midY, 3, '#fde047');
 }
 
-// 1. 앞 캐릭터: 루돌푸들
-function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrating) {
+function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrating, isFlying) {
     const x = Math.round(cx);
-    const gallopBob = (isJumping || isCelebrating) ? 0 : Math.round(Math.abs(Math.sin(animTime * 12)) * 4);
+    const gallopBob = (isJumping || isCelebrating || isFlying) ? 0 : Math.round(Math.abs(Math.sin(animTime * 12)) * 4);
+    const flightFloat = isFlying ? Math.round(Math.sin(animTime * 9) * 5) : 0;
     const danceBounce = isCelebrating ? Math.round(Math.abs(Math.sin(animTime * 9 + 0.5)) * 10) : 0;
-    const y = Math.round(footY - gallopBob - danceBounce);
+    const y = Math.round(footY - gallopBob - danceBounce + flightFloat);
     const step = Math.sin(animTime * 12);
-    const gallop = isJumping ? 4 : Math.round(step * 4);
+    const gallop = (isJumping || isFlying) ? 5 : Math.round(step * 4);
 
-    const shadowScale = Math.max(0.45, 1 - (GROUND_Y - footY) / 140);
-    pxRect(x - 18 * shadowScale, GROUND_Y - 2, 36 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
+    if (!isFlying) {
+        const shadowScale = Math.max(0.45, 1 - (GROUND_Y - footY) / 140);
+        pxRect(x - 18 * shadowScale, GROUND_Y - 2, 36 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
+    }
 
     if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
 
@@ -852,7 +984,7 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     pxRect(headX + 5, headY - 21, 3, 10, '#fef3c7');
     pxRect(headX + 8, headY - 19, 4, 3, '#fde68a');
 
-    const earBounce = isJumping ? -3 : Math.round(Math.abs(step) * 2);
+    const earBounce = (isJumping || isFlying) ? -3 : Math.round(Math.abs(step) * 2);
     pxCircle(headX - 7, headY - 1 - earBounce, 5, chocoDark);
     pxCircle(headX - 8, headY + 4 - earBounce, 5, chocoDark);
     pxCircle(headX - 7, headY + 2 - earBounce, 4, chocoLight);
@@ -880,20 +1012,21 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     }
 }
 
-// 2. 뒤 캐릭터 세트: 선물 상자 가득 썰매 + 산타 실바니안 + 사진 속 핫핑크 넥카라 검은 고양이!
-function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCelebrating) {
+function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCelebrating, isFlying) {
     const x = Math.round(cx);
-    const sleighGlide = (isJumping || isCelebrating) ? 0 : Math.round(Math.sin(animTime * 12) * 2);
+    const sleighGlide = (isJumping || isCelebrating || isFlying) ? 0 : Math.round(Math.sin(animTime * 12) * 2);
+    const flightFloat = isFlying ? Math.round(Math.sin(animTime * 9 + 0.6) * 5) : 0;
     const danceBounce = isCelebrating ? Math.round(Math.abs(Math.sin(animTime * 9)) * 7) : 0;
-    const y = Math.round(footY - sleighGlide - danceBounce);
-    const cargoBounce = isJumping ? -3 : Math.round(Math.abs(Math.sin(animTime * 12 + 0.8)) * 2);
+    const y = Math.round(footY - sleighGlide - danceBounce + flightFloat);
+    const cargoBounce = (isJumping || isFlying) ? -3 : Math.round(Math.abs(Math.sin(animTime * 12 + 0.8)) * 2);
 
-    const shadowScale = Math.max(0.45, 1 - (GROUND_Y - footY) / 140);
-    pxRect(x - 46 * shadowScale, GROUND_Y - 2, 92 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
+    if (!isFlying) {
+        const shadowScale = Math.max(0.45, 1 - (GROUND_Y - footY) / 140);
+        pxRect(x - 46 * shadowScale, GROUND_Y - 2, 92 * shadowScale, 4, 'rgba(12, 22, 45, 0.45)');
+    }
 
     if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
 
-    // A. BACK-HALF OF SLEIGH: MOUNTAIN OF WRAPPED CHRISTMAS GIFTS
     const drawGiftBox = (gx, gy, gw, gh, boxCol, hiCol, ribCol, hasBow = true) => {
         pxRect(gx - 1, gy - 1, gw + 2, gh + 2, '#1e1b4b');
         pxRect(gx, gy, gw, gh, boxCol);
@@ -916,75 +1049,61 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     drawGiftBox(x - 22, gyBase - 36, 19, 16, '#f59e0b', '#fcd34d', '#dc2626', true);
     drawGiftBox(x - 31, gyBase - 49, 16, 13, '#ef4444', '#fca5a5', '#fde047', true);
 
-    // ------------------------------------------------------------------------
-    // B. BLACK CAT WITH HOT-PINK DONUT E-COLLAR (사진 속 핫핑크 튜브 넥카라 검은 고양이!)
-    // ------------------------------------------------------------------------
+    // 핫핑크 튜브형 넥카라 + 하얀 가슴털 + 연두빛 눈 검은 고양이
     const isEatingFish = gameState.catEatingTimer > 0;
     const munchBob = isEatingFish ? Math.round(Math.abs(Math.sin(animTime * 22)) * 3) : 0;
     const catX = x - 11;
     const catY = gyBase - 21 + (isAttacking ? -4 : 0) - munchBob;
 
-    // 1. 꼬리 (까만 턱시도 고양이 꼬리)
     pxRect(catX - 12, catY - 5, 5, 3, '#090d16');
     pxRect(catX - 14, catY - 10, 3, 6, '#18181b');
 
-    // 2. 검은 고양이 몸통 + 사진처럼 목/가슴 부분의 하얀 턱시도 털!
     pxCircle(catX, catY - 7, 8, '#090d16');
     pxCircle(catX, catY - 8, 7, '#18181b');
-    // 가슴 하얀 털 포인트
     pxRect(catX + 1, catY - 13, 6, 7, '#f8fafc');
     pxRect(catX + 2, catY - 12, 4, 5, '#ffffff');
 
-    // 3. 핫핑크 이중 튜브 넥카라 (뒤쪽 반원 - 얼굴 뒤를 감싸는 푹신한 핫핑크 도넛 쿠션!)
-    pxCircle(catX + 1, catY - 21, 15, '#9d174d'); // 진한 핑크 외곽선
-    pxCircle(catX + 1, catY - 21, 14, '#ec4899'); // 바깥쪽 핫핑크 튜브
-    pxCircle(catX + 1, catY - 22, 12, '#f472b6'); // 바깥쪽 하이라이트
-    pxCircle(catX + 1, catY - 21, 10, '#be185d'); // 이중 튜브 홈(주름) 그림자
-    pxCircle(catX + 1, catY - 21, 9, '#f43f5e');  // 안쪽 튜브 쿠션
+    // 핫핑크 이중 튜브 넥카라 (뒤쪽)
+    pxCircle(catX + 1, catY - 21, 15, '#9d174d');
+    pxCircle(catX + 1, catY - 21, 14, '#ec4899');
+    pxCircle(catX + 1, catY - 22, 12, '#f472b6');
+    pxCircle(catX + 1, catY - 21, 10, '#be185d');
+    pxCircle(catX + 1, catY - 21, 9, '#f43f5e');
 
-    // 4. 넥카라 안쪽에 쏙 들어간 검은 고양이 얼굴 & 뾰족한 두 귀!
+    // 검은 고양이 얼굴 & 귀
     pxCircle(catX + 1, catY - 21, 8, '#090d16');
     pxCircle(catX + 1, catY - 22, 7, '#18181b');
-
-    // 뾰족한 검은 고양이 귀 (핫핑크 튜브 위로 쫑긋!)
     pxRect(catX - 6, catY - 33, 5, 6, '#090d16');
     pxRect(catX - 5, catY - 31, 2, 3, '#3f3f46');
     pxRect(catX + 4, catY - 33, 5, 6, '#090d16');
     pxRect(catX + 5, catY - 31, 2, 3, '#3f3f46');
 
-    // 5. 사진 속 고양이의 초록빛 연노랑(연두빛) 눈망울 + 까만 코 + 수염!
-    pxRect(catX - 2, catY - 23, 3, 4, '#bef264'); // 연두빛 눈동자
-    pxRect(catX - 1, catY - 23, 1, 3, '#090d16'); // 동공
-    pxRect(catX + 4, catY - 23, 3, 4, '#bef264'); // 연두빛 눈동자
-    pxRect(catX + 5, catY - 23, 1, 3, '#090d16'); // 동공
-
-    // 까만 코 & 입 (생선을 물고 먹을 때는 입을 벌려 냠냠!)
+    // 초록빛 연노랑 눈 & 수염
+    pxRect(catX - 2, catY - 23, 3, 4, '#bef264');
+    pxRect(catX - 1, catY - 23, 1, 3, '#090d16');
+    pxRect(catX + 4, catY - 23, 3, 4, '#bef264');
+    pxRect(catX + 5, catY - 23, 1, 3, '#090d16');
     pxRect(catX + 2, catY - 19, 2, 1, '#3f3f46');
     if (isEatingFish) {
-        // 벌린 귀여운 핑크 입!
         pxRect(catX + 1, catY - 18, 4, 3, '#fb7185');
     }
-    // 하얀/회색 수염
     pxRect(catX - 9, catY - 20, 4, 1, '#94a3b8');
     pxRect(catX + 8, catY - 20, 4, 1, '#94a3b8');
 
-    // 6. 핫핑크 이중 튜브 넥카라 (앞쪽 하단 아치 - 턱 아래로 둥글게 감싸 입체감 극대화!)
+    // 핫핑크 이중 튜브 넥카라 (앞쪽)
     pxRect(catX - 11, catY - 16, 24, 5, '#ec4899');
     pxRect(catX - 9, catY - 15, 20, 3, '#f472b6');
-    pxRect(catX - 7, catY - 17, 16, 2, '#be185d'); // 턱 아래 이중 튜브 주름선
+    pxRect(catX - 7, catY - 17, 16, 2, '#be185d');
 
-    // 앞발 (공격하거나 생선 먹을 때 쫑긋 들어올림!)
     const catPawY = (isAttacking || isCelebrating || isEatingFish) ? catY - 15 : catY - 9;
     pxCircle(catX + 8, catPawY, 3, '#18181b');
     if (isAttacking) {
         drawPixelStar(catX + 14, catPawY - 4, 5, '#f472b6', '#831843');
     }
 
-    // 7. 10콤보 보상: 입에 생선을 물고 냠냠 먹는 연출 + 하트 이펙트!
     if (isEatingFish) {
         const chewAngle = Math.sin(animTime * 28) * 2;
         drawPixelFish(catX + 11, catY - 16 + chewAngle, 0.9, false);
-        // 냠냠 반짝이 & 핑크 하트
         const heartFloat = Math.round((animTime * 18) % 10);
         pxRect(catX + 1, catY - 39 - heartFloat, 2, 2, '#f43f5e');
         pxRect(catX + 5, catY - 39 - heartFloat, 2, 2, '#f43f5e');
@@ -992,9 +1111,7 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
         pxRect(catX + 3, catY - 35 - heartFloat, 2, 2, '#f43f5e');
     }
 
-    // ------------------------------------------------------------------------
-    // C. SANTA SYLVANIAN (산타 실바니안)
-    // ------------------------------------------------------------------------
+    // 산타 실바니안
     const sanX = x + 15;
     const sanY = y - 16;
 
@@ -1031,7 +1148,7 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     pxRect(sanX + 6, sanY - 13 + armLift, 11, 5, '#dc2626');
     pxCircle(sanX + 18, sanY - 11 + armLift, 3, '#ffffff');
 
-    // D. ORNATE FESTIVE RED & GOLD SLEIGH BODY
+    // 썰매 몸체
     pxRect(x - 42, y - 4, 82, 3, '#f59e0b');
     pxRect(x - 40, y - 3, 78, 2, '#fde047');
     pxRect(x + 38, y - 7, 5, 4, '#f59e0b');
@@ -1049,7 +1166,12 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     pxCircle(x + 2, y - 15, 5, '#15803d');
     pxRect(x + 1, y - 16, 3, 3, '#fde047');
 
-    if (!isJumping && !isCelebrating && gameState.phase !== 'VICTORY') {
+    // 밤하늘 비행 중엔 썰매 아래 황금 성운 & 별가루 트레일!
+    if (isFlying) {
+        const glow = Math.floor(animTime * 16) % 3;
+        pxRect(x - 52 - glow * 4, y - 3, 6, 3, '#fde047');
+        pxRect(x - 60 - glow * 5, y - 8, 4, 4, '#67e8f9');
+    } else if (!isJumping && !isCelebrating && gameState.phase !== 'VICTORY') {
         const spray = Math.floor(animTime * 18) % 3;
         pxRect(x - 48 - spray * 4, y - 4, 4, 3, '#ffffff');
         pxRect(x - 54 - spray * 5, y - 7, 3, 2, '#bae6fd');
@@ -1057,15 +1179,27 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
 }
 
 /* ============================================================================
- * 5. BACKGROUNDS, OBSTACLES & THE GRINCH BOSS RENDERING!
+ * 5. BACKGROUNDS, OBSTACLES & THE GRINCH BOSS RENDERING
  * ============================================================================ */
 function drawNightSkyAndStars() {
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, 380);
-    skyGrad.addColorStop(0, '#091024');
-    skyGrad.addColorStop(0.55, '#16264c');
-    skyGrad.addColorStop(1, '#27406e');
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, gameState.nightFlight ? PLAY_H : 380);
+    if (gameState.nightFlight) {
+        skyGrad.addColorStop(0, '#040817');
+        skyGrad.addColorStop(0.5, '#0f1c42');
+        skyGrad.addColorStop(1, '#1e356b');
+    } else {
+        skyGrad.addColorStop(0, '#091024');
+        skyGrad.addColorStop(0.55, '#16264c');
+        skyGrad.addColorStop(1, '#27406e');
+    }
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, PLAY_H);
+
+    // 밤하늘 초승달 & 오로라 느낌 별빛
+    if (gameState.nightFlight) {
+        pxCircle(295, 105, 18, '#fef08a');
+        pxCircle(302, 101, 16, '#0f1c42');
+    }
 
     for (const s of stars) {
         const blink = Math.sin(gameState.time * 3.5 + s.phase);
@@ -1168,8 +1302,8 @@ function drawTitleBackground() {
     drawFenceSide(W - 95);
 
     drawSleighReins(242, 512, 128, 512);
-    drawGiftSleighTeam(128, 512, gameState.time * 0.7, false, false, false);
-    drawRudolPoodle(242, 512, gameState.time * 0.7, false, false, false);
+    drawGiftSleighTeam(128, 512, gameState.time * 0.7, false, false, false, false);
+    drawRudolPoodle(242, 512, gameState.time * 0.7, false, false, false, false);
 }
 
 function drawSnowyPine(cx, baseY, scale = 1) {
@@ -1282,6 +1416,21 @@ function drawVillageBackground() {
 
     const dist = gameState.stageDistance;
 
+    // 밤하늘 비행 모드일 때는 구름 & 별빛 하늘 위를 날고, 평소엔 마을/설원 배경!
+    if (gameState.nightFlight) {
+        const cloudOff = (dist * 0.5) % 220;
+        for (let i = -1; i < 3; i++) {
+            const cx = i * 220 - cloudOff + 60;
+            const cy = 180 + ((i + 2) % 3) * 75;
+            pxCircle(cx, cy, 18, 'rgba(147, 197, 253, 0.22)');
+            pxCircle(cx + 16, cy + 2, 14, 'rgba(147, 197, 253, 0.18)');
+        }
+        // 아래쪽 멀리 설원 능선만 은은하게 표시
+        pxRect(0, 535, W, PLAY_H - 535, '#132247');
+        pxRect(0, 532, W, 5, '#60a5fa');
+        return;
+    }
+
     const mOff = (dist * 0.12) % 240;
     for (let i = -1; i < 3; i++) {
         const mx = i * 240 - mOff;
@@ -1388,9 +1537,7 @@ function drawObstacle(obs) {
     }
 }
 
-// ============================================================================
-// GIANT PIXEL GRINCH BOSS! (산타 옷을 훔쳐 입은 심술쟁이 그린치 보스!)
-// ============================================================================
+// THE GRINCH BOSS
 function drawGrinchBoss() {
     if (!boss.active || boss.state === 'DEFEATED') return;
 
@@ -1400,7 +1547,6 @@ function drawGrinchBoss() {
     const by = Math.round(boss.y + slamJump);
     const flash = boss.hitFlash > 0;
 
-    // 그린치 대표 컬러 팔레트 (라임 그린 털 + 산타 빨간 옷 + 하얀 털 트림!)
     const grinchDark  = flash ? '#ffffff' : '#15803d';
     const grinchMid   = flash ? '#ffffff' : '#4ade80';
     const grinchLight = flash ? '#ffffff' : '#a3e635';
@@ -1408,104 +1554,84 @@ function drawGrinchBoss() {
     const santaDark   = flash ? '#fca5a5' : '#991b1b';
     const fluffWhite  = '#f8fafc';
 
-    // 보스 그림자
     pxRect(bx - 54, GROUND_Y - 3, 108, 7, 'rgba(9, 16, 36, 0.6)');
 
-    // 1. 삐죽삐죽 초록 털 다리 & 빨간 뾰족 엘프/산타 신발!
     pxRect(bx - 36, by - 46, 26, 34, grinchDark);
     pxRect(bx + 10, by - 46, 26, 34, grinchDark);
     pxRect(bx - 34, by - 44, 22, 30, grinchMid);
     pxRect(bx + 12, by - 44, 22, 30, grinchMid);
 
-    // 뾰족하게 말린 산타 부츠
     pxRect(bx - 48, by - 14, 38, 14, santaRed);
-    pxRect(bx - 54, by - 18, 10, 8, santaRed); // 뾰족한 앞코
+    pxRect(bx - 54, by - 18, 10, 8, santaRed);
     pxRect(bx - 38, by - 18, 28, 5, fluffWhite);
 
     pxRect(bx + 6, by - 14, 38, 14, santaRed);
     pxRect(bx + 2, by - 18, 28, 5, fluffWhite);
 
-    // 2. 배가 볼록한 산타 코트 몸통 & 황금 버클 벨트
     pxRect(bx - 48, by - 144 + breath, 96, 100, santaDark);
     pxRect(bx - 44, by - 140 + breath, 88, 94, santaRed);
 
-    // 코트 하단 & 중앙 하얀 털 장식
     pxRect(bx - 48, by - 52 + breath, 96, 10, fluffWhite);
     pxRect(bx - 8, by - 140 + breath, 12, 92, fluffWhite);
 
-    // 검은 가죽 벨트 & 황금 버클
     pxRect(bx - 46, by - 88 + breath, 92, 12, '#0f172a');
     pxRect(bx - 14, by - 92 + breath, 24, 20, '#facc15');
     pxRect(bx - 8, by - 86 + breath, 12, 8, '#0f172a');
 
-    // 3. 어깨 솜털 & 길쭉한 초록 털 팔
     pxCircle(bx - 44, by - 138 + breath, 18, fluffWhite);
     pxCircle(bx + 42, by - 138 + breath, 18, fluffWhite);
 
     const armRaise = (boss.state === 'WINDUP_BALL' || boss.state === 'WINDUP_SLAM') ? -44 : 0;
-    // 왼쪽 공격 팔
     pxRect(bx - 72, by - 134 + breath + armRaise, 24, 62, grinchMid);
     pxRect(bx - 70, by - 132 + breath + armRaise, 18, 54, grinchLight);
-    pxRect(bx - 74, by - 82 + breath + armRaise, 28, 10, fluffWhite); // 소매 솜털
-    // 삐죽한 초록 손가락
+    pxRect(bx - 74, by - 82 + breath + armRaise, 28, 10, fluffWhite);
     pxCircle(bx - 62, by - 66 + breath + armRaise, 13, grinchMid);
     pxRect(bx - 74, by - 64 + breath + armRaise, 8, 4, grinchLight);
     pxRect(bx - 72, by - 58 + breath + armRaise, 8, 4, grinchLight);
 
-    // 장난감 폭탄 / 훔친 선물 구슬 차징 이펙트!
     if (boss.state === 'WINDUP_BALL') {
         const orbR = 10 + Math.floor((1 - boss.stateTimer / 0.75) * 16);
-        pxCircle(bx - 72, by - 142 + breath, orbR + 4, 'rgba(163, 230, 53, 0.45)');
+        pxCircle(bx - 72, by - 142 + breath, orbR + 4, 'rgba(132, 204, 22, 0.45)');
         pxCircle(bx - 72, by - 142 + breath, orbR, '#84cc16');
         pxCircle(bx - 72, by - 142 + breath, Math.max(3, orbR - 5), '#fef08a');
     }
 
-    // 4. 그린치 특유의 배 모양(Pear-shaped) 초록 얼굴 & 삐죽한 정수리 털!
     const hy = by - 172 + breath;
-    // 넓은 볼 부분
     pxCircle(bx - 2, hy + 6, 30, grinchDark);
     pxCircle(bx - 2, hy + 5, 28, grinchMid);
     pxCircle(bx - 2, hy + 4, 24, grinchLight);
-    // 좁아지는 이마 부분
     pxRect(bx - 22, hy - 24, 40, 26, grinchMid);
     pxRect(bx - 18, hy - 22, 32, 22, grinchLight);
 
-    // 그린치 산타 모자 (삐딱하게 쓴 빨간 모자 + 하얀 방울)
     pxRect(bx - 28, hy - 28, 52, 9, fluffWhite);
     pxRect(bx - 22, hy - 42, 40, 15, santaRed);
     pxRect(bx + 12, hy - 48, 22, 14, santaRed);
     pxRect(bx + 26, hy - 42, 12, 16, santaDark);
     pxCircle(bx + 32, hy - 24, 8, fluffWhite);
 
-    // 5. 그린치의 시그니처 표정: 찡그린 짙은 초록 눈썹 + 노란 눈동자 + 음흉한 대왕 미소!
-    // V자로 치켜올라간 심술 눈썹
     pxRect(bx - 26, hy - 14, 18, 4, '#052e16');
     pxRect(bx - 18, hy - 10, 12, 4, '#052e16');
     pxRect(bx + 4, hy - 14, 18, 4, '#052e16');
     pxRect(bx + 2, hy - 10, 12, 4, '#052e16');
 
-    // 노랗게 빛나는 악동 눈
     pxRect(bx - 22, hy - 6, 12, 7, '#fef08a');
     pxRect(bx - 19, hy - 5, 5, 5, '#dc2626');
     pxRect(bx + 4, hy - 6, 12, 7, '#fef08a');
     pxRect(bx + 7, hy - 5, 5, 5, '#dc2626');
 
-    // 쪼그라든 작은 초록 코
     pxRect(bx - 6, hy + 3, 8, 5, '#15803d');
 
-    // 귀까지 찢어지는 그린치 특유의 음흉한 미소(Smirk)!
     pxRect(bx - 26, hy + 11, 48, 4, '#052e16');
     pxRect(bx - 28, hy + 8, 5, 5, '#052e16');
     pxRect(bx + 20, hy + 8, 5, 5, '#052e16');
     pxRect(bx - 18, hy + 15, 32, 4, '#166534');
-    // 씨익 웃을 때 보이는 하얀 이빨
     pxRect(bx - 16, hy + 12, 6, 3, '#ffffff');
     pxRect(bx - 4, hy + 12, 6, 3, '#ffffff');
     pxRect(bx + 8, hy + 12, 6, 3, '#ffffff');
 }
 
 /* ============================================================================
- * 6. UI, HUD & GRINCH BOSS HEALTH BAR
+ * 6. UI, HUD (하트 3개 + LV.1~10) & BOSS HEALTH BAR
  * ============================================================================ */
 function drawPersistentArcadeHUD() {
     pxRect(0, PLAY_H, W, HUD_H, '#141824');
@@ -1518,12 +1644,18 @@ function drawPersistentArcadeHUD() {
     pxRect(W - 14, PLAY_H + 12, 4, 4, '#94a3b8');
 
     const textY = PLAY_H + HUD_H / 2 + 2;
-    drawPixelText('SCORE:', 20, textY, 12, '#f8fafc', '#090d16', 'left', 'en');
-    drawPixelText(String(gameState.score), 98, textY, 12, '#fde047', '#090d16', 'left', 'en');
+    // 왼쪽: 점수
+    drawPixelText('SCORE:', 16, textY, 10, '#f8fafc', '#090d16', 'left', 'en');
+    drawPixelText(String(gameState.score), 78, textY, 10, '#fde047', '#090d16', 'left', 'en');
 
-    drawPixelText('LIVES:', 232, textY, 12, '#f8fafc', '#090d16', 'left', 'en');
-    const livesColor = gameState.lives <= 1 ? '#fb7185' : '#fde047';
-    drawPixelText(String(Math.max(0, gameState.lives)), 312, textY, 12, livesColor, '#090d16', 'left', 'en');
+    // 중앙: 레벨 (LV.1 ~ LV.10)
+    drawPixelText(`LV.${gameState.level}`, 192, textY, 10, '#67e8f9', '#090d16', 'center', 'en');
+
+    // 오른쪽: 생명 하트 3개 (4번째 피격 시 모두 소진되며 게임 오버)
+    const remainingHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
+    for (let h = 0; h < MAX_HEARTS; h++) {
+        drawPixelHeart(250 + h * 26, textY, h < remainingHearts, 1.05);
+    }
 
     if (gameState.phase === 'STAGE1' || gameState.phase === 'BOSS_INTRO' || gameState.phase === 'BOSS') {
         const bx = 12;
@@ -1569,10 +1701,8 @@ function drawBossHealthBar() {
     pxRect(ux, uy, 324, 52, '#334155');
     pxRect(ux + 2, uy + 2, 320, 48, '#1e293b');
 
-    // 왼쪽 보스 초상화: 그린치 미니 아이콘!
     pxRect(ux + 6, uy + 6, 40, 40, '#0f172a');
     pxRect(ux + 8, uy + 8, 36, 36, '#14532d');
-    // 산타 모자 & 초록 그린치 얼굴
     pxRect(ux + 14, uy + 10, 24, 5, '#dc2626');
     pxRect(ux + 12, uy + 14, 28, 3, '#ffffff');
     pxRect(ux + 14, uy + 17, 24, 22, '#4ade80');
@@ -1609,8 +1739,13 @@ function drawBossHealthBar() {
 }
 
 /* ============================================================================
- * 7. PLAYER ACTIONS, 10-COMBO FISH DROP & COMBAT LOGIC
+ * 7. GAMEPLAY, LEVELS (1~10), NIGHT FLIGHT, ELF & COMBAT LOGIC
  * ============================================================================ */
+function getCurrentScrollSpeed() {
+    const levelBoost = (gameState.level - 1) * 9.5;
+    return gameState.baseScrollSpeed + levelBoost;
+}
+
 function triggerScreenShake(mag = 5, dur = 0.18) {
     gameState.shakeMag = Math.max(gameState.shakeMag, mag);
     gameState.shakeTimer = Math.max(gameState.shakeTimer, dur);
@@ -1634,7 +1769,6 @@ function addScore(pts, x, y, color = '#ffffff') {
     }
 }
 
-// 10콤보 달성 시 하늘에서 생선 간식이 떨어지는 트리거!
 function triggerComboFishDrop() {
     const sleighHist = party.history[Math.min(11, party.history.length - 1)];
     const targetCatX = (gameState.phase === 'VICTORY' ? 132 : (party.leadX - 114)) - 2;
@@ -1663,7 +1797,6 @@ function addCombo() {
     gameState.comboTimer = 2.8;
     gameState.skillGauge = Math.min(100, gameState.skillGauge + 7);
 
-    // 10콤보 달성할 때마다 (10, 20, 30...) 생선 간식 투하!
     if (gameState.combo > 0 && gameState.combo % 10 === 0 && !gameState.fishDrop) {
         triggerComboFishDrop();
     }
@@ -1697,7 +1830,8 @@ function startGameFromTitle() {
 
 function initNewRun() {
     gameState.score = 0;
-    gameState.lives = 3;
+    gameState.level = 1;
+    gameState.hitsTaken = 0;
     gameState.combo = 0;
     gameState.comboTimer = 0;
     gameState.skillGauge = 50;
@@ -1706,8 +1840,15 @@ function initNewRun() {
     gameState.invincibleTimer = 0;
     gameState.speechBubble = null;
     gameState.victoryBonusApplied = false;
+    gameState.nightFlight = false;
+    gameState.flightBannerTimer = 0;
+    gameState.lastFlightBand = -1;
     gameState.fishDrop = null;
     gameState.catEatingTimer = 0;
+    gameState.elfEncounter = null;
+    gameState.nextElfDist = 620;
+
+    for (const k of endingKids) k.hasGift = false;
 
     resetPartyHistory();
     coins = [];
@@ -1740,6 +1881,14 @@ function handleJump() {
         return;
     }
     if (gameState.phase !== 'STAGE1' && gameState.phase !== 'BOSS' && gameState.phase !== 'BOSS_INTRO') return;
+
+    // 밤하늘 비행 구간일 땐 하늘 위로 날아오르는 윙-부스트 점프!
+    if (gameState.nightFlight) {
+        party.vy = -310;
+        audio.sfxDoubleJump();
+        spawnHitExplosion(party.leadX - 15, party.y - 10, 5);
+        return;
+    }
 
     if (party.jumpsUsed < party.maxJumps) {
         party.vy = party.jumpsUsed === 0 ? -435 : -385;
@@ -1810,46 +1959,60 @@ function handleSkill() {
     }
 }
 
+// 하트 3개 시스템: 4번째 피격 시 게임 오버!
 function hurtPlayer() {
     if (gameState.invincibleTimer > 0 || gameState.skillActiveTimer > 0) return;
-    gameState.lives--;
+    gameState.hitsTaken++;
     gameState.combo = 0;
     gameState.invincibleTimer = 1.6;
     audio.sfxHurt();
     triggerScreenShake(8, 0.3);
     spawnHitExplosion(party.leadX, party.y - 20, 12);
 
-    if (gameState.lives <= 0) {
+    const leftHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
+    if (gameState.hitsTaken >= MAX_HITS_BEFORE_GAMEOVER) {
         gameState.phase = 'GAMEOVER';
+        gameState.nightFlight = false;
         audio.stopBGM();
+    } else {
+        floatingTexts.push({
+            text: leftHearts > 0 ? `♥ 하트 ${leftHearts}개 남음!` : '♥ 마지막 기회!',
+            x: party.leadX - 30,
+            y: party.y - 65,
+            vy: -28,
+            life: 1.0,
+            maxLife: 1.0,
+            color: '#fb7185'
+        });
     }
 }
 
 function spawnStageWave() {
     const pattern = Math.floor(Math.random() * 4);
     const startX = W + 35;
+    const baseY = gameState.nightFlight ? 260 + (Math.random() * 90 - 45) : GROUND_Y;
 
     if (pattern === 0) {
         for (let i = 0; i < 5; i++) {
-            const arcY = GROUND_Y - 58 - Math.sin((i / 4) * Math.PI) * 58;
+            const arcY = baseY - 58 - Math.sin((i / 4) * Math.PI) * 58;
             coins.push({ x: startX + i * 34, y: arcY, value: 100, phase: i * 0.5 });
         }
-        obstacles.push({ type: 'SNOWMAN', x: startX + 68, y: GROUND_Y, hp: 1 });
+        obstacles.push({ type: 'SNOWMAN', x: startX + 68, y: baseY, hp: 1 });
     } else if (pattern === 1) {
         for (let i = 0; i < 4; i++) {
-            coins.push({ x: startX + i * 36, y: GROUND_Y - 28, value: 100, phase: i * 0.4 });
-            coins.push({ x: startX + i * 36, y: GROUND_Y - 72, value: 200, phase: i * 0.4 + 1 });
+            coins.push({ x: startX + i * 36, y: baseY - 28, value: 100, phase: i * 0.4 });
+            coins.push({ x: startX + i * 36, y: baseY - 72, value: 200, phase: i * 0.4 + 1 });
         }
     } else if (pattern === 2) {
-        obstacles.push({ type: 'SNOWBALL', x: startX + 30, y: GROUND_Y, vxExtra: 52, hp: 1 });
-        coins.push({ x: startX + 30, y: GROUND_Y - 88, value: 200, phase: 0 });
-        coins.push({ x: startX + 64, y: GROUND_Y - 88, value: 200, phase: 0.5 });
+        obstacles.push({ type: 'SNOWBALL', x: startX + 30, y: baseY, vxExtra: 52 + gameState.level * 4, hp: 1 });
+        coins.push({ x: startX + 30, y: baseY - 88, value: 200, phase: 0 });
+        coins.push({ x: startX + 64, y: baseY - 88, value: 200, phase: 0.5 });
         gameState.speechBubble = { text: '조심해!', timer: 1.25 };
     } else {
-        obstacles.push({ type: 'SNOWMAN', x: startX + 20, y: GROUND_Y, hp: 1 });
-        obstacles.push({ type: 'SNOWMAN', x: startX + 95, y: GROUND_Y, hp: 1 });
+        obstacles.push({ type: 'SNOWMAN', x: startX + 20, y: baseY, hp: 1 });
+        obstacles.push({ type: 'SNOWMAN', x: startX + 95, y: baseY, hp: 1 });
         for (let i = 0; i < 3; i++) {
-            coins.push({ x: startX + 20 + i * 38, y: GROUND_Y - 92, value: 200, phase: i });
+            coins.push({ x: startX + 20 + i * 38, y: baseY - 92, value: 200, phase: i });
         }
     }
 }
@@ -1866,6 +2029,7 @@ function update(dt) {
     if (gameState.skillActiveTimer > 0) gameState.skillActiveTimer = Math.max(0, gameState.skillActiveTimer - dt);
     if (party.attackAnim > 0) party.attackAnim = Math.max(0, party.attackAnim - dt);
     if (gameState.catEatingTimer > 0) gameState.catEatingTimer = Math.max(0, gameState.catEatingTimer - dt);
+    if (gameState.flightBannerTimer > 0) gameState.flightBannerTimer = Math.max(0, gameState.flightBannerTimer - dt);
 
     if (gameState.comboTimer > 0) {
         gameState.comboTimer -= dt;
@@ -1898,18 +2062,29 @@ function update(dt) {
 
     if (gameState.phase === 'TITLE' || gameState.phase === 'GAMEOVER') return;
 
-    // Jump Physics & Sleigh History Buffer
-    party.vy += 1180 * dt;
-    party.y += party.vy * dt;
-    if (party.y >= GROUND_Y) {
-        party.y = GROUND_Y;
-        party.vy = 0;
-        party.jumpsUsed = 0;
+    // Jump & Night Flight Physics
+    if (gameState.nightFlight && gameState.phase === 'STAGE1') {
+        // 밤하늘 비행 모드: 공중에 떠서 부드럽게 날아다님!
+        party.vy += 620 * dt;
+        party.y += party.vy * dt;
+        const minFlyY = 175;
+        const maxFlyY = GROUND_Y - 35;
+        if (party.y < minFlyY) { party.y = minFlyY; party.vy = 0; }
+        if (party.y > maxFlyY) { party.y = maxFlyY; party.vy = 0; }
+    } else {
+        party.vy += 1180 * dt;
+        party.y += party.vy * dt;
+        if (party.y >= GROUND_Y) {
+            party.y = GROUND_Y;
+            party.vy = 0;
+            party.jumpsUsed = 0;
+        }
     }
-    party.history.unshift({ y: party.y, vy: party.vy });
-    if (party.history.length > 32) party.history.pop();
 
-    // Update 10-Combo Falling Fish Snack! (고양이 입 위치를 정확히 추적해 낙하)
+    party.history.unshift({ y: party.y, vy: party.vy });
+    if (party.history.length > 36) party.history.pop();
+
+    // 10콤보 생선 낙하 & 먹기 업데이트
     if (gameState.fishDrop) {
         const sleighHist = party.history[Math.min(11, party.history.length - 1)];
         const sleighX = gameState.phase === 'VICTORY' ? 132 : (party.leadX - 114);
@@ -1922,10 +2097,9 @@ function update(dt) {
         gameState.fishDrop.vy += 260 * dt;
         gameState.fishDrop.y += gameState.fishDrop.vy * dt;
 
-        // 생선이 고양이 입에 닿으면 덥석 물고 먹는 연출 시작!
         if (gameState.fishDrop.y >= catMouthY - 4) {
             gameState.fishDrop = null;
-            gameState.catEatingTimer = 2.2; // 2.2초 동안 입에 물고 냠냠!
+            gameState.catEatingTimer = 2.2;
             gameState.skillGauge = Math.min(100, gameState.skillGauge + 25);
             audio.sfxFishEat();
             spawnHitExplosion(catMouthX, catMouthY, 14);
@@ -1998,7 +2172,6 @@ function update(dt) {
             continue;
         }
 
-        // Hit Grinch Boss!
         if (gameState.phase === 'BOSS' && boss.active && boss.state !== 'DEFEATED') {
             if (proj.x > boss.x - 62 && proj.x < boss.x + 50 && proj.y > boss.y - 195) {
                 boss.hp -= proj.dmg;
@@ -2019,10 +2192,12 @@ function update(dt) {
         }
     }
 
+    const curSpeed = getCurrentScrollSpeed();
+
     for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
         if (gameState.phase === 'STAGE1') {
-            c.x -= gameState.scrollSpeed * dt;
+            c.x -= curSpeed * dt;
         }
         if (c.x < -30) {
             coins.splice(i, 1);
@@ -2053,28 +2228,97 @@ function update(dt) {
     }
 
     if (gameState.phase === 'STAGE1') {
-        gameState.stageDistance += gameState.scrollSpeed * dt;
+        gameState.stageDistance += curSpeed * dt;
         gameState.skillGauge = Math.min(100, gameState.skillGauge + dt * 3.5);
+
+        // LV.1 ~ LV.10 계산
+        const newLevel = Math.min(MAX_LEVEL, 1 + Math.floor((gameState.stageDistance / gameState.stageGoal) * MAX_LEVEL));
+        if (newLevel > gameState.level) {
+            gameState.level = newLevel;
+            audio.sfxLevelUp();
+            floatingTexts.push({
+                text: `▲ LEVEL ${gameState.level}! ▲`,
+                x: W / 2,
+                y: 135,
+                vy: -24,
+                life: 1.25,
+                maxLife: 1.25,
+                color: '#fde047'
+            });
+        }
+
+        // 밤하늘 비행 구간 전환 (레벨 3~4 구간과 레벨 7~8 구간에서 밤하늘 비행!)
+        const flightBand = Math.floor(gameState.stageDistance / 850);
+        const shouldFly = (flightBand === 1 || flightBand === 3);
+        if (shouldFly && !gameState.nightFlight && gameState.lastFlightBand !== flightBand) {
+            gameState.nightFlight = true;
+            gameState.lastFlightBand = flightBand;
+            gameState.flightBannerTimer = 2.0;
+            party.vy = -260;
+            audio.playBGM('FLIGHT');
+            floatingTexts.push({
+                text: '🌙 밤하늘 비행 시작! (점프로 고도 조절) 🌙',
+                x: W / 2,
+                y: 110,
+                vy: 0,
+                life: 1.8,
+                maxLife: 1.8,
+                color: '#67e8f9'
+            });
+        } else if (!shouldFly && gameState.nightFlight) {
+            gameState.nightFlight = false;
+            audio.playBGM('STAGE1');
+        }
+
+        // 중간 엘프 조우 이벤트!
+        if (!gameState.elfEncounter && gameState.stageDistance >= gameState.nextElfDist && gameState.stageDistance < gameState.stageGoal - 300) {
+            gameState.elfEncounter = {
+                x: W + 24,
+                y: GROUND_Y,
+                timer: 3.5,
+                cheered: false
+            };
+            gameState.nextElfDist += 920;
+        }
+
+        if (gameState.elfEncounter) {
+            const elf = gameState.elfEncounter;
+            elf.x -= curSpeed * 0.9 * dt;
+            if (!elf.cheered && elf.x <= party.leadX + 45) {
+                elf.cheered = true;
+                audio.sfxElfMeet();
+                gameState.skillGauge = Math.min(100, gameState.skillGauge + 30);
+                addScore(500, elf.x, elf.y - 68, '#4ade80');
+                gameState.speechBubble = { text: '엘프의 축복! ✨', timer: 1.6 };
+                spawnHitExplosion(elf.x, elf.y - 30, 12);
+            }
+            if (elf.x < -40) {
+                gameState.elfEncounter = null;
+            }
+        }
 
         if (gameState.stageDistance >= nextSpawnDist && gameState.stageDistance < gameState.stageGoal - 260) {
             spawnStageWave();
-            nextSpawnDist += 215 + Math.random() * 65;
+            nextSpawnDist += Math.max(155, 220 - gameState.level * 5);
         }
 
         for (let i = obstacles.length - 1; i >= 0; i--) {
             const obs = obstacles[i];
-            obs.x -= (gameState.scrollSpeed + (obs.vxExtra || 0)) * dt;
+            obs.x -= (curSpeed + (obs.vxExtra || 0)) * dt;
             if (obs.x < -40) {
                 obstacles.splice(i, 1);
                 continue;
             }
-            if (Math.abs(obs.x - party.leadX) < 22 && party.y > GROUND_Y - 30) {
+            if (Math.abs(obs.x - party.leadX) < 22 && Math.abs(party.y - obs.y) < 30) {
                 obstacles.splice(i, 1);
                 hurtPlayer();
             }
         }
 
+        // LV.10 통과 -> 그린치 보스 등장!
         if (gameState.stageDistance >= gameState.stageGoal) {
+            gameState.nightFlight = false;
+            gameState.elfEncounter = null;
             obstacles = [];
             gameState.phase = 'BOSS_INTRO';
             gameState.bossIntroTimer = 2.4;
@@ -2166,6 +2410,16 @@ function update(dt) {
         }
     }
     else if (gameState.phase === 'VICTORY') {
+        // 산타 일행이 아이들에게 순차적으로 선물을 전달!
+        for (let i = 0; i < endingKids.length; i++) {
+            const k = endingKids[i];
+            if (!k.hasGift && gameState.time > (victoryStartTime + 0.6 + i * 0.55)) {
+                k.hasGift = true;
+                spawnHitExplosion(k.x, k.y - 22, 10);
+                audio.sfxCoin();
+            }
+        }
+
         if (Math.random() < dt * 3.5) {
             const fx = 55 + Math.random() * (W - 110);
             const fy = 75 + Math.random() * 145;
@@ -2202,6 +2456,8 @@ function update(dt) {
     }
 }
 
+let victoryStartTime = 0;
+
 function defeatBossAndWin() {
     boss.state = 'DEFEATED';
     bossProjectiles = [];
@@ -2211,14 +2467,18 @@ function defeatBossAndWin() {
 
     if (!gameState.victoryBonusApplied) {
         gameState.victoryBonusApplied = true;
-        const clearBonus = 5000 + gameState.lives * 1000;
+        const leftHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
+        const clearBonus = 5000 + leftHearts * 1000;
         gameState.score += clearBonus;
         saveHighScore(gameState.score);
     }
 
-    party.leadX = 278;
+    for (const k of endingKids) k.hasGift = false;
+    victoryStartTime = gameState.time;
+
+    party.leadX = 148;
     party.y = GROUND_Y;
-    gameState.speechBubble = { text: '해냈다!', timer: 2.8 };
+    gameState.speechBubble = { text: '선물 받아라! 🎁', timer: 3.2 };
     gameState.phase = 'VICTORY';
     audio.playBGM('VICTORY');
 }
@@ -2267,7 +2527,6 @@ function drawProjectilesAndEffects() {
         }
     }
 
-    // 그린치 보스의 공격 투사체 (초록 장난감 폭탄 오너먼트 & 초록 충격파!)
     for (const bp of bossProjectiles) {
         const bx = Math.round(bp.x);
         const by = Math.round(bp.y);
@@ -2275,7 +2534,6 @@ function drawProjectilesAndEffects() {
             pxCircle(bx, by, bp.r + 3, 'rgba(132, 204, 22, 0.35)');
             pxCircle(bx, by, bp.r, '#4ade80');
             pxCircle(bx, by, bp.r - 5, '#a3e635');
-            // 빨간 크리스마스 리본 띠
             pxRect(bx - 12, by - 2, 24, 5, '#dc2626');
             pxRect(bx - 3, by - bp.r - 3, 6, 4, '#facc15');
         } else {
@@ -2292,7 +2550,7 @@ function drawProjectilesAndEffects() {
     }
 
     for (const ft of floatingTexts) {
-        drawPixelText(ft.text, ft.x, ft.y, 13, ft.color, '#0f172a', 'center', 'ko');
+        drawPixelText(ft.text, ft.x, ft.y, 12, ft.color, '#0f172a', 'center', 'ko');
     }
 }
 
@@ -2363,44 +2621,55 @@ function render() {
             }
         }
 
+        // 중간 엘프 캐릭터 렌더링
+        if (gameState.elfEncounter) {
+            drawChristmasElf(gameState.elfEncounter.x, gameState.elfEncounter.y, gameState.time);
+        }
+
+        // 승리 엔딩: 선물 받고 행복해하는 아이들 렌더링
+        if (gameState.phase === 'VICTORY') {
+            for (const kid of endingKids) {
+                drawHappyKid(kid, gameState.time);
+            }
+        }
+
         for (const c of coins) drawCoin(c);
         for (const obs of obstacles) drawObstacle(obs);
 
-        // 그린치 보스 렌더링
         if (boss.active) {
             drawGrinchBoss();
         }
 
         const celebrating = gameState.phase === 'VICTORY';
         const isAttacking = party.attackAnim > 0;
+        const isFlying = Boolean(gameState.nightFlight && gameState.phase === 'STAGE1');
 
-        let poodleX = celebrating ? 268 : party.leadX;
+        let poodleX = celebrating ? 155 : party.leadX;
         let poodleY = celebrating ? GROUND_Y : party.y;
-        let poodleJumping = !celebrating && (poodleY < GROUND_Y - 2);
+        let poodleJumping = !celebrating && !isFlying && (poodleY < GROUND_Y - 2);
 
         const sleighFrame = party.history[Math.min(11, party.history.length - 1)];
-        let sleighX = celebrating ? 132 : (party.leadX - 114);
+        let sleighX = celebrating ? 68 : (party.leadX - 114);
         let sleighY = celebrating ? GROUND_Y : (sleighFrame ? sleighFrame.y : party.y);
-        let sleighJumping = !celebrating && (sleighY < GROUND_Y - 2);
+        let sleighJumping = !celebrating && !isFlying && (sleighY < GROUND_Y - 2);
 
         drawSleighReins(poodleX, poodleY, sleighX, sleighY);
-        drawGiftSleighTeam(sleighX, sleighY, gameState.time, sleighJumping, isAttacking, celebrating);
-        drawRudolPoodle(poodleX, poodleY, gameState.time, poodleJumping, isAttacking, celebrating);
+        drawGiftSleighTeam(sleighX, sleighY, gameState.time, sleighJumping, isAttacking, celebrating, isFlying);
+        drawRudolPoodle(poodleX, poodleY, gameState.time, poodleJumping, isAttacking, celebrating, isFlying);
 
-        // 10콤보 달성 시 하늘에서 떨어지는 생선 간식 렌더링!
+        // 10콤보 생선 낙하 렌더링
         if (gameState.fishDrop) {
             const fx = gameState.fishDrop.x + Math.sin(gameState.fishDrop.wobble) * 5;
             const fy = gameState.fishDrop.y;
-            // 반짝이는 후광
             pxCircle(fx, fy, 15, 'rgba(103, 232, 249, 0.25)');
             drawPixelFish(fx, fy, 1.15, false);
         }
 
         if (gameState.speechBubble) {
-            const bx = celebrating ? W / 2 : Math.max(66, Math.min(W - 66, poodleX - 42));
-            const by = celebrating ? GROUND_Y - 84 : poodleY - 78;
-            pxRect(bx - 38, by - 22, 76, 22, '#0f172a');
-            pxRect(bx - 36, by - 20, 72, 18, '#ffffff');
+            const bx = celebrating ? 120 : Math.max(66, Math.min(W - 66, poodleX - 42));
+            const by = celebrating ? GROUND_Y - 88 : poodleY - 78;
+            pxRect(bx - 44, by - 22, 88, 22, '#0f172a');
+            pxRect(bx - 42, by - 20, 84, 18, '#ffffff');
             pxRect(bx - 4, by, 8, 4, '#ffffff');
             ctx.fillStyle = '#0f172a';
             ctx.font = "bold 11px 'Galmuri11', sans-serif";
@@ -2422,16 +2691,20 @@ function render() {
         }
 
         if (gameState.phase === 'STAGE1') {
-            drawPixelText('STAGE 1', W / 2, 42, 16, '#ffffff', '#0f172a', 'center', 'en');
+            drawPixelText(`LEVEL ${gameState.level} / ${MAX_LEVEL}`, W / 2, 38, 13, '#ffffff', '#0f172a', 'center', 'en');
 
-            const progW = 120;
+            const progW = 130;
             const progX = (W - progW) / 2;
-            const progY = 60;
+            const progY = 56;
             const ratio = Math.min(1, gameState.stageDistance / gameState.stageGoal);
             pxRect(progX - 2, progY - 2, progW + 4, 8, '#0f172a');
             pxRect(progX, progY, progW, 4, '#334155');
-            pxRect(progX, progY, Math.floor(progW * ratio), 4, '#38bdf8');
+            pxRect(progX, progY, Math.floor(progW * ratio), 4, gameState.nightFlight ? '#c084fc' : '#38bdf8');
             pxCircle(progX + Math.floor(progW * ratio), progY + 2, 4, '#fde047');
+
+            if (gameState.nightFlight) {
+                drawPixelText('NIGHT FLIGHT', W / 2, 74, 9, '#67e8f9', '#0f172a', 'center', 'en');
+            }
 
             if (gameState.combo >= 2) {
                 drawPixelText(`${gameState.combo * 100}`, W - 18, 34, 13, '#ffffff', '#0f172a', 'right', 'en');
@@ -2451,7 +2724,7 @@ function render() {
             pxRect(16, 178, W - 32, 74, 'rgba(9, 13, 24, 0.78)');
             pxRect(16, 178, W - 32, 3, '#f59e0b');
             pxRect(16, 249, W - 32, 3, '#f59e0b');
-            drawPixelText('BOSS ENCOUNTER', W / 2, 200, 15, '#fbbf24', '#451a03', 'center', 'en');
+            drawPixelText('FINAL BOSS', W / 2, 200, 15, '#fbbf24', '#451a03', 'center', 'en');
             drawPixelText('그린치를 물리쳐라!', W / 2, 230, 18, '#a3e635', '#052e16', 'center', 'ko');
         }
         else if (gameState.phase === 'BOSS') {
@@ -2461,39 +2734,31 @@ function render() {
             }
         }
         else if (gameState.phase === 'VICTORY') {
-            const winGrad = ctx.createLinearGradient(0, 165, 0, 225);
+            const winGrad = ctx.createLinearGradient(0, 145, 0, 205);
             winGrad.addColorStop(0, '#fff1f2');
             winGrad.addColorStop(0.45, '#ec4899');
             winGrad.addColorStop(1, '#facc15');
-            drawPixelText('승리!', W / 2, 198, 52, winGrad, '#3b0764', 'center', 'ko');
+            drawPixelText('승리!', W / 2, 172, 46, winGrad, '#3b0764', 'center', 'ko');
 
-            const vicGrad = ctx.createLinearGradient(0, 242, 0, 268);
-            vicGrad.addColorStop(0, '#fef08a');
-            vicGrad.addColorStop(1, '#ea580c');
-            drawPixelText('VICTORY!', W / 2, 256, 20, vicGrad, '#431407', 'center', 'en');
+            drawPixelText('산타가 선물을 전달했어요!', W / 2, 214, 14, '#fde047', '#0f172a', 'center', 'ko');
 
-            drawPixelText(`HIGH SCORE: ${highScore}`, W / 2, 528, 12, '#fef08a', '#0f172a', 'center', 'en');
-
-            pxRect(24, 544, W - 48, 34, '#78350f');
-            pxRect(26, 546, W - 52, 30, '#f59e0b');
-            pxRect(28, 548, W - 56, 12, '#fde047');
-            drawPixelText('CLEAR!', W / 2, 562, 18, '#fffbeb', '#78350f', 'center', 'en');
+            drawPixelText(`HIGH SCORE: ${highScore}`, W / 2, 536, 11, '#fef08a', '#0f172a', 'center', 'en');
 
             if (Math.floor(gameState.time * 2.5) % 2 === 0) {
-                drawPixelText('▶ 터치 또는 SPACE로 다시 플레이', W / 2, 300, 12, '#ffffff', '#0f172a', 'center', 'ko');
+                drawPixelText('▶ 터치 또는 SPACE로 다시 플레이', W / 2, 248, 11, '#ffffff', '#0f172a', 'center', 'ko');
             }
         }
         else if (gameState.phase === 'GAMEOVER') {
             ctx.fillStyle = 'rgba(9, 13, 24, 0.78)';
             ctx.fillRect(0, 0, W, PLAY_H);
 
-            drawPixelText('GAME OVER', W / 2, 220, 24, '#fb7185', '#4c0519', 'center', 'en');
-            drawPixelText('다시 도전해 보세요!', W / 2, 262, 16, '#f8fafc', '#0f172a', 'center', 'ko');
-            drawPixelText(`SCORE: ${gameState.score}`, W / 2, 302, 13, '#fde047', '#0f172a', 'center', 'en');
+            drawPixelText('GAME OVER', W / 2, 215, 24, '#fb7185', '#4c0519', 'center', 'en');
+            drawPixelText('4번 부딪혀 게임 종료!', W / 2, 255, 15, '#f8fafc', '#0f172a', 'center', 'ko');
+            drawPixelText(`SCORE: ${gameState.score} · LV.${gameState.level}`, W / 2, 292, 12, '#fde047', '#0f172a', 'center', 'en');
 
-            pxRect(66, 336, W - 132, 40, '#0284c7');
-            pxRect(68, 338, W - 136, 36, '#38bdf8');
-            drawPixelText('🔄 다시 시작 (SPACE)', W / 2, 356, 13, '#ffffff', '#0c4a6e', 'center', 'ko');
+            pxRect(66, 330, W - 132, 40, '#0284c7');
+            pxRect(68, 332, W - 136, 36, '#38bdf8');
+            drawPixelText('🔄 다시 시작 (SPACE)', W / 2, 350, 13, '#ffffff', '#0c4a6e', 'center', 'ko');
         }
     }
 
@@ -2600,9 +2865,6 @@ document.getElementById('closeHelpBtn').addEventListener('click', (e) => {
     toggleHelpModal(false);
 });
 
-/* ============================================================================
- * 11. START GAME LOOP ON WINDOW LOAD
- * ============================================================================ */
 let lastFrameTime = 0;
 
 function gameLoop(timestamp) {
