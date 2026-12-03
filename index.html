@@ -851,6 +851,8 @@ const gameState = {
     speechBubble: null,
     bossIntroTimer: 0,
     victoryBonusApplied: false,
+    victoryEarnedCoins: 0,
+    victoryRestartLockTimer: 0, // 승리 직후 연타로 1레벨 재시작되는 오입력 방지
     nightFlight: false,
     lastFlightBand: -1,
     fishDrop: null,
@@ -1183,7 +1185,6 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     pxCircle(x + 11, bodyY - 3, 7, chocoLight);
     pxCircle(x + 12, bodyY - 4, 4, chocoCream);
 
-    // 커스텀 루돌푸 옷 / 목도리
     pxRect(x - 4, bodyY - 10, 17, 5, outfit.scarf);
     pxRect(x - 2, bodyY - 9, 13, 2, outfit.accent);
     pxCircle(x + 13, bodyY - 3, 4, outfit.scarf);
@@ -1270,7 +1271,6 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     drawGiftBox(x - 22, gyBase - 36, 19, 16, '#f59e0b', '#fcd34d', '#dc2626', true);
     drawGiftBox(x - 31, gyBase - 49, 16, 13, '#ef4444', '#fca5a5', '#fde047', true);
 
-    // 핑크 넥카라 검은 고양이
     const isEatingFish = gameState.catEatingTimer > 0;
     const munchBob = isEatingFish ? Math.round(Math.abs(Math.sin(animTime * 22)) * 3) : 0;
     const catX = x - 11;
@@ -1323,7 +1323,6 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
         pxRect(catX + 3, catY - 35 - heartFloat, 2, 2, '#f43f5e');
     }
 
-    // 커스텀 산타 캐릭터
     const sanX = x + 15;
     const sanY = y - 16;
 
@@ -1358,7 +1357,6 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     pxRect(sanX + 6, sanY - 13 + armLift, 11, 5, santaItem.suit);
     pxCircle(sanX + 18, sanY - 11 + armLift, 3, santaItem.trim);
 
-    // 커스텀 썰매 몸체
     pxRect(x - 42, y - 4, 82, 3, sleighItem.trim);
     pxRect(x - 40, y - 3, 78, 2, '#fef08a');
     pxRect(x + 38, y - 7, 5, 4, sleighItem.trim);
@@ -1840,19 +1838,15 @@ function drawPersistentArcadeHUD() {
 
     const textY = PLAY_H + HUD_H / 2 + 2;
 
-    // 1) 득점
     drawPixelText('SCORE:', 12, textY, 9, '#f8fafc', '#090d16', 'left', 'en');
     drawPixelText(String(gameState.score), 62, textY, 9, '#fde047', '#090d16', 'left', 'en');
 
-    // 2) 득점 옆 코인 적립 표시!
     pxCircle(126, textY, 6, '#f59e0b');
     pxCircle(126, textY, 4, '#fde047');
     drawPixelText(String(displayCoins), 136, textY, 9, '#fcd34d', '#090d16', 'left', 'en');
 
-    // 3) 레벨
     drawPixelText(`LV.${gameState.level}`, 196, textY, 9, '#67e8f9', '#090d16', 'center', 'en');
 
-    // 4) 생명 하트 3개 (4번째 피격 시 게임 오버)
     const remainingHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
     for (let h = 0; h < MAX_HEARTS; h++) {
         drawPixelHeart(246 + h * 26, textY, h < remainingHearts, 1.0);
@@ -2070,6 +2064,8 @@ function initNewRun() {
     gameState.invincibleTimer = 0;
     gameState.speechBubble = null;
     gameState.victoryBonusApplied = false;
+    gameState.victoryEarnedCoins = 0;
+    gameState.victoryRestartLockTimer = 0;
     gameState.nightFlight = false;
     gameState.lastFlightBand = -1;
     gameState.fishDrop = null;
@@ -2097,17 +2093,27 @@ function initNewRun() {
     refreshProfileUI();
 }
 
+function restartAfterEndScreen() {
+    initNewRun();
+    gameState.phase = 'STAGE1';
+    audio.sfxStart();
+    audio.playBGM('STAGE1');
+}
+
 function handleJump() {
     audio.init();
     if (gameState.phase === 'TITLE') {
         startGameFromTitle();
         return;
     }
-    if (gameState.phase === 'GAMEOVER' || gameState.phase === 'VICTORY') {
-        initNewRun();
-        gameState.phase = 'STAGE1';
-        audio.sfxStart();
-        audio.playBGM('STAGE1');
+    if (gameState.phase === 'GAMEOVER') {
+        restartAfterEndScreen();
+        return;
+    }
+    if (gameState.phase === 'VICTORY') {
+        if (gameState.victoryRestartLockTimer <= 0) {
+            restartAfterEndScreen();
+        }
         return;
     }
     if (gameState.phase !== 'STAGE1' && gameState.phase !== 'BOSS' && gameState.phase !== 'BOSS_INTRO') return;
@@ -2258,6 +2264,9 @@ function update(dt) {
     if (gameState.skillActiveTimer > 0) gameState.skillActiveTimer = Math.max(0, gameState.skillActiveTimer - dt);
     if (party.attackAnim > 0) party.attackAnim = Math.max(0, party.attackAnim - dt);
     if (gameState.catEatingTimer > 0) gameState.catEatingTimer = Math.max(0, gameState.catEatingTimer - dt);
+    if (gameState.victoryRestartLockTimer > 0) {
+        gameState.victoryRestartLockTimer = Math.max(0, gameState.victoryRestartLockTimer - dt);
+    }
 
     if (gameState.comboTimer > 0) {
         gameState.comboTimer -= dt;
@@ -2537,6 +2546,7 @@ function update(dt) {
         }
 
         if (gameState.stageDistance >= gameState.stageGoal) {
+            gameState.level = MAX_LEVEL;
             gameState.nightFlight = false;
             gameState.elfEncounter = null;
             obstacles = [];
@@ -2677,9 +2687,15 @@ function update(dt) {
 }
 
 function defeatBossAndWin() {
+    if (gameState.phase === 'VICTORY') return;
+
+    boss.active = false;
     boss.state = 'DEFEATED';
     bossProjectiles = [];
     playerProjectiles = [];
+    coins = [];
+    obstacles = [];
+    gameState.level = MAX_LEVEL;
     triggerScreenShake(10, 0.5);
     spawnHitExplosion(boss.x - 10, boss.y - 95, 38);
 
@@ -2687,16 +2703,20 @@ function defeatBossAndWin() {
         gameState.victoryBonusApplied = true;
         const leftHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
         const clearBonus = 5000 + leftHearts * 1000;
+        const clearCoinBonus = 10;
         gameState.score += clearBonus;
-        gameState.runCoins += 10;
+        gameState.runCoins += clearCoinBonus;
+        gameState.victoryEarnedCoins = clearCoinBonus;
         commitRunProgressToProfile();
     }
 
     for (const k of endingKids) k.hasGift = false;
     victoryStartTime = gameState.time;
+    gameState.victoryRestartLockTimer = 1.2;
 
     party.leadX = 148;
     party.y = GROUND_Y;
+    party.vy = 0;
     gameState.speechBubble = { text: '선물 받아라! 🎁', timer: 3.2 };
     gameState.phase = 'VICTORY';
     audio.playBGM('VICTORY');
@@ -2950,22 +2970,29 @@ function render() {
             }
         }
         else if (gameState.phase === 'VICTORY') {
-            const winGrad = ctx.createLinearGradient(0, 125, 0, 175);
+            const prof = getActiveProfile();
+            const winGrad = ctx.createLinearGradient(0, 105, 0, 155);
             winGrad.addColorStop(0, '#fff1f2');
             winGrad.addColorStop(0.45, '#ec4899');
             winGrad.addColorStop(1, '#facc15');
-            drawPixelText('승리!', W / 2, 148, 42, winGrad, '#3b0764', 'center', 'ko');
+            drawPixelText('GAME CLEAR!', W / 2, 128, 28, winGrad, '#3b0764', 'center', 'en');
 
             if (gameState.isNewBestThisRun) {
-                drawPixelText('★ NEW RECORD! 최고기록 달성! ★', W / 2, 184, 12, '#fde047', '#78350f', 'center', 'ko');
+                drawPixelText('★ NEW RECORD! 최고기록 달성! ★', W / 2, 162, 12, '#fde047', '#78350f', 'center', 'ko');
             }
-            drawPixelText('산타가 선물을 전달했어요!', W / 2, 210, 13, '#ffffff', '#0f172a', 'center', 'ko');
+            drawPixelText('10레벨 그린치 격파 & 선물 전달 완료!', W / 2, 188, 12, '#ffffff', '#0f172a', 'center', 'ko');
 
-            const prof = getActiveProfile();
-            drawPixelText(`${currentPlayerId} BEST: ${prof.bestScore} · COIN: ${prof.coins}`, W / 2, 536, 10, '#fef08a', '#0f172a', 'center', 'en');
+            pxRect(42, 208, W - 84, 72, 'rgba(15, 23, 42, 0.85)');
+            pxRect(42, 208, W - 84, 2, '#38bdf8');
+            pxRect(42, 278, W - 84, 2, '#38bdf8');
+            drawPixelText(`최종 점수: ${gameState.score}점`, W / 2, 226, 12, '#fde047', '#090d16', 'center', 'ko');
+            drawPixelText(`보너스 코인: +${gameState.victoryEarnedCoins}🪙 (총 ${prof.coins}🪙)`, W / 2, 246, 11, '#fcd34d', '#090d16', 'center', 'ko');
+            drawPixelText(`${currentPlayerId} 최고기록: ${prof.bestScore}점`, W / 2, 265, 11, '#67e8f9', '#090d16', 'center', 'ko');
 
-            if (Math.floor(gameState.time * 2.5) % 2 === 0) {
-                drawPixelText('▶ 상단 [커스텀]으로 꾸미기 · SPACE로 재시작', W / 2, 238, 10, '#67e8f9', '#0f172a', 'center', 'ko');
+            if (gameState.victoryRestartLockTimer > 0) {
+                drawPixelText('승리 기록 저장 중...', W / 2, 304, 11, '#cbd5e1', '#0f172a', 'center', 'ko');
+            } else if (Math.floor(gameState.time * 2.5) % 2 === 0) {
+                drawPixelText('▶ [커스텀] 꾸미기 · SPACE로 새 게임 시작', W / 2, 304, 10, '#4ade80', '#0f172a', 'center', 'ko');
             }
         }
         else if (gameState.phase === 'GAMEOVER') {
@@ -2998,7 +3025,7 @@ function render() {
 /* ============================================================================
  * 10. MODALS, CUSTOM SHOP, LEADERBOARD & INPUT BINDINGS
  * ============================================================================ */
-let activeModalId = 'startGuideModal'; // PC 시작 전 조작키 안내 먼저 공지!
+let activeModalId = 'startGuideModal';
 let activeCustomTab = 'rudolph';
 
 function openModal(id) {
