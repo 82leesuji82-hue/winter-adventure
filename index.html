@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 실바니안 윈터 어드벤처 - 16-Bit Retro Arcade (LV.1~10, 밤하늘 비행, 엘프 조우, 그린치 보스 & 아이들 선물 엔딩) -->
+<!-- 실바니안 윈터 어드벤처 - PC 조작키 안내, 코인 적립, 커스텀, 최고기록 & 아이디 저장 시스템 -->
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -98,26 +98,26 @@
         }
         .top-controls {
             position: absolute;
-            top: 10px;
-            right: 12px;
+            top: 8px;
+            right: 10px;
             z-index: 25;
             display: flex;
-            gap: 6px;
+            gap: 5px;
         }
         .mini-btn {
-            background: rgba(17, 24, 39, 0.82);
+            background: rgba(17, 24, 39, 0.88);
             border: 2px solid #4b5563;
             color: #e5e7eb;
             font-family: var(--pixel-font-ko);
-            font-size: 11px;
-            padding: 5px 9px;
-            border-radius: 8px;
+            font-size: 10px;
+            padding: 4px 7px;
+            border-radius: 7px;
             cursor: pointer;
             box-shadow: 0 3px 0 #111827;
             transition: transform 0.08s;
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 3px;
         }
         .mini-btn:active {
             transform: translateY(2px);
@@ -184,67 +184,171 @@
                 font-size: 12px;
             }
         }
-        .help-modal {
+        .overlay-modal {
             position: absolute;
             inset: 0;
             z-index: 30;
-            background: rgba(5, 8, 18, 0.85);
+            background: rgba(5, 8, 18, 0.88);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 14px;
         }
-        .help-modal.hidden {
+        .overlay-modal.hidden {
             display: none !important;
         }
-        .help-card {
+        .modal-card {
             background: #0f172a;
             border: 2px solid #22d3ee;
             border-radius: 14px;
-            padding: 18px;
-            max-width: 310px;
+            padding: 14px;
+            max-width: 336px;
             width: 100%;
+            max-height: 90%;
+            overflow-y: auto;
             text-align: center;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
         }
-        .help-title {
-            color: #fcd34d;
-            font-size: 15px;
+        .modal-title {
+            color: #fde047;
+            font-size: 14px;
             font-weight: bold;
-            margin: 0 0 12px 0;
-        }
-        .help-list {
-            font-size: 12px;
-            color: #e2e8f0;
-            text-align: left;
-            line-height: 1.65;
-            margin-bottom: 14px;
-        }
-        .help-list p {
-            margin: 0 0 8px 0;
+            margin: 0 0 10px 0;
         }
         .kbd-chip {
             background: #334155;
             border: 1px solid #64748b;
             padding: 1px 5px;
             border-radius: 4px;
-            font-size: 11px;
+            font-size: 10px;
             color: #fff;
         }
-        .help-close-btn {
+        .id-box {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .id-input {
+            flex: 1;
+            background: #1e293b;
+            border: 2px solid #475569;
+            border-radius: 8px;
+            padding: 6px 9px;
+            color: #fff;
+            font-family: var(--pixel-font-ko);
+            font-size: 12px;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .id-input:focus {
+            outline: none;
+            border-color: #38bdf8;
+        }
+        .small-action-btn {
+            background: #0284c7;
+            border: 1px solid #7dd3fc;
+            color: #fff;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-family: var(--pixel-font-ko);
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .tab-row {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 6px 4px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #cbd5e1;
+            font-family: var(--pixel-font-ko);
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #0891b2;
+            border-color: #67e8f9;
+            color: #fff;
+        }
+        .custom-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 7px 9px;
+            margin-bottom: 6px;
+            font-size: 11px;
+            text-align: left;
+        }
+        .equip-btn {
+            background: #16a34a;
+            border: 1px solid #86efac;
+            color: #fff;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-family: var(--pixel-font-ko);
+            font-size: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .equip-btn.buy {
+            background: #d97706;
+            border-color: #fde68a;
+        }
+        .equip-btn.equipped {
+            background: #475569;
+            border-color: #94a3b8;
+            cursor: default;
+        }
+        .primary-btn {
             width: 100%;
             padding: 9px 0;
-            background: #0891b2;
+            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
             color: #fff;
-            border: 1px solid #67e8f9;
+            border: 1px solid #86efac;
             border-radius: 8px;
             font-family: var(--pixel-font-ko);
             font-weight: bold;
             font-size: 12px;
             cursor: pointer;
+            margin-top: 6px;
         }
-        .help-close-btn:hover {
-            background: #06b6d4;
+        .close-btn {
+            width: 100%;
+            padding: 8px 0;
+            background: #334155;
+            color: #f8fafc;
+            border: 1px solid #64748b;
+            border-radius: 8px;
+            font-family: var(--pixel-font-ko);
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .leader-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-bottom: 8px;
+        }
+        .leader-table th, .leader-table td {
+            border-bottom: 1px solid #334155;
+            padding: 6px 4px;
+            text-align: center;
+        }
+        .leader-table th {
+            color: #67e8f9;
+            font-size: 10px;
         }
         .key-sub {
             font-size: 10px;
@@ -258,24 +362,78 @@
     <div class="crt-bezel" id="bezelContainer">
         <div class="top-controls">
             <button id="muteBtn" class="mini-btn" title="사운드 켜기/끄기">🔊 BGM</button>
-            <button id="helpBtn" class="mini-btn" title="조작법 안내">❓ 조작</button>
+            <button id="customOpenBtn" class="mini-btn" title="커스텀 상점">🎨 커스텀</button>
+            <button id="boardOpenBtn" class="mini-btn" title="기록표 보기">🏆 기록표</button>
+            <button id="helpBtn" class="mini-btn" title="조작키 안내">❓ 조작키</button>
         </div>
 
         <canvas id="gameCanvas" width="360" height="640"></canvas>
         <div class="scanlines"></div>
         <div class="crt-vignette"></div>
 
-        <div id="helpModal" class="help-modal hidden">
-            <div class="help-card">
-                <h3 class="help-title">🎄 게임 조작 가이드 🎄</h3>
-                <div class="help-list">
-                    <p>❤️ <strong style="color:#fb7185;">생명 하트 3개:</strong> 맞을 때마다 하트가 줄고, 4번째 피격 시 게임 오버!</p>
-                    <p>⬆️ <strong style="color:#7dd3fc;">점프 & 밤하늘 비행:</strong> <kbd class="kbd-chip">Space</kbd> / <kbd class="kbd-chip">↑</kbd> (밤하늘 비행 구간에선 하늘을 날아올라요!)</p>
-                    <p>🎁 <strong style="color:#fda4af;">공격:</strong> <kbd class="kbd-chip">Z</kbd> / <kbd class="kbd-chip">J</kbd> / 공격 버튼</p>
-                    <p>🐟 <strong style="color:#f472b6;">10콤보 생선 간식:</strong> 10콤보마다 생선이 떨어져 핑크 넥카라 고양이가 냠냠 먹어요!</p>
-                    <p>🧝 <strong style="color:#4ade80;">레벨 1~10 & 엘프:</strong> LV.10까지 돌파하면 그린치 보스 등장! 중간에 엘프도 만납니다.</p>
+        <!-- PC 시작 전 조작키 안내 & 아이디 로그인 모달 -->
+        <div id="startGuideModal" class="overlay-modal">
+            <div class="modal-card">
+                <h3 class="modal-title">🎮 PC 조작키 안내 & 아이디 저장 🎮</h3>
+
+                <div class="id-box">
+                    <input id="playerIdInput" class="id-input" type="text" maxlength="14" placeholder="아이디 입력 (예: 수지)" />
+                    <button id="saveIdBtn" class="small-action-btn">불러오기/저장</button>
                 </div>
-                <button id="closeHelpBtn" class="help-close-btn">확인 (닫기)</button>
+
+                <div id="profileSummary" style="font-size:11px; color:#fde047; margin-bottom:10px; background:#1e293b; padding:6px 8px; border-radius:8px; border:1px solid #334155;">
+                    아이디: <strong id="activeIdLabel">GUEST</strong> · 최고: <strong id="activeBestLabel">0</strong> · 코인: <strong id="activeCoinLabel">0</strong>
+                </div>
+
+                <div style="font-size:11px; color:#e2e8f0; text-align:left; line-height:1.65; background:#111827; padding:9px 10px; border-radius:8px; border:1px solid #2b354f;">
+                    <p style="margin:0 0 5px 0;">⬆️ <strong style="color:#7dd3fc;">점프 / 밤하늘 비행:</strong> <kbd class="kbd-chip">SPACE</kbd> 또는 <kbd class="kbd-chip">↑</kbd> / <kbd class="kbd-chip">W</kbd></p>
+                    <p style="margin:0 0 5px 0;">⚔️ <strong style="color:#fda4af;">공격:</strong> <kbd class="kbd-chip">Z</kbd> 또는 <kbd class="kbd-chip">J</kbd> / <kbd class="kbd-chip">ENTER</kbd></p>
+                    <p style="margin:0 0 5px 0;">🌟 <strong style="color:#fde047;">필살기 (게이지 100%):</strong> <kbd class="kbd-chip">X</kbd> 또는 <kbd class="kbd-chip">K</kbd></p>
+                    <p style="margin:0;">🪙 <strong style="color:#facc15;">코인 적립 & 커스텀:</strong> 코인 획득 시 득점 옆에 적립! 종료 후 루돌푸 옷·썰매·산타 변경 가능</p>
+                </div>
+
+                <button id="startFromGuideBtn" class="primary-btn">▶ 조작키 확인 완료! 게임 시작 (SPACE)</button>
+            </div>
+        </div>
+
+        <!-- 커스텀 상점 모달 (루돌푸 옷 / 썰매 커스텀 / 산타 캐릭터) -->
+        <div id="customModal" class="overlay-modal hidden">
+            <div class="modal-card">
+                <h3 class="modal-title">🎨 윈터 커스텀 상점 🎨</h3>
+                <div style="font-size:11px; color:#fde047; margin-bottom:8px;">
+                    [<span id="customIdText">GUEST</span>] 보유 코인: <strong id="customCoinText">0</strong> 🪙
+                </div>
+
+                <div class="tab-row">
+                    <button class="tab-btn active" data-tab="rudolph">🦌 루돌푸 옷</button>
+                    <button class="tab-btn" data-tab="sleigh">🛷 썰매 커스텀</button>
+                    <button class="tab-btn" data-tab="santa">🎅 산타 변경</button>
+                </div>
+
+                <div id="customListContainer"></div>
+
+                <button id="closeCustomBtn" class="close-btn">닫기</button>
+            </div>
+        </div>
+
+        <!-- 최고기록 및 전체 기록표 모달 -->
+        <div id="boardModal" class="overlay-modal hidden">
+            <div class="modal-card">
+                <h3 class="modal-title">🏆 플레이어 기록표 🏆</h3>
+                <div id="myBestBanner" style="font-size:11px; color:#4ade80; margin-bottom:8px;"></div>
+                <table class="leader-table">
+                    <thead>
+                        <tr>
+                            <th>순위</th>
+                            <th>아이디</th>
+                            <th>최고기록</th>
+                            <th>레벨</th>
+                            <th>코인</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody"></tbody>
+                </table>
+                <button id="closeBoardBtn" class="close-btn">닫기</button>
             </div>
         </div>
     </div>
@@ -306,20 +464,109 @@ const HUD_H = 56;
 const PLAY_H = H - HUD_H; // 584
 const GROUND_Y = 516;
 const MAX_HEARTS = 3;
-const MAX_HITS_BEFORE_GAMEOVER = 4; // 4번 방해물/공격에 닿으면 게임 종료
+const MAX_HITS_BEFORE_GAMEOVER = 4; // 4번째 피격 시 게임 종료
 const MAX_LEVEL = 10;
 
-let highScore = 15000;
-try {
-    const saved = localStorage.getItem('winter_adv_highscore');
-    if (saved) highScore = Math.max(highScore, parseInt(saved, 10) || 15000);
-} catch (e) {}
+/* ============================================================================
+ * 0. CUSTOM CATALOG & PLAYER PROFILE PERSISTENCE (ID-BASED STORAGE)
+ * ============================================================================ */
+const CUSTOM_CATALOG = {
+    rudolph: [
+        { id: 'classic_red', name: '클래식 빨강 목도리', price: 0, scarf: '#dc2626', accent: '#16a34a', nose: '#ef4444' },
+        { id: 'royal_gold', name: '로열 골드 망토', price: 5, scarf: '#f59e0b', accent: '#fef08a', nose: '#fb7185' },
+        { id: 'ice_mint', name: '오로라 민트 스카프', price: 10, scarf: '#06b6d4', accent: '#a5f3fc', nose: '#f43f5e' }
+    ],
+    sleigh: [
+        { id: 'crimson_sleigh', name: '크림슨 산타 썰매', price: 0, body: '#dc2626', trim: '#facc15' },
+        { id: 'starlight_blue', name: '스타라이트 블루 썰매', price: 6, body: '#2563eb', trim: '#67e8f9' },
+        { id: 'berry_gold', name: '베리 골드 썰매', price: 12, body: '#db2777', trim: '#fde047' }
+    ],
+    santa: [
+        { id: 'classic_santa', name: '클래식 실바니안 산타', price: 0, suit: '#dc2626', hat: '#dc2626', trim: '#ffffff' },
+        { id: 'mint_santa', name: '윈터 민트 산타', price: 7, suit: '#0d9488', hat: '#0f766e', trim: '#fef08a' },
+        { id: 'berry_santa', name: '로즈베리 산타', price: 14, suit: '#e11d48', hat: '#be123c', trim: '#fff1f2' }
+    ]
+};
 
-function saveHighScore(val) {
-    if (val > highScore) {
-        highScore = val;
-        try { localStorage.setItem('winter_adv_highscore', String(highScore)); } catch (e) {}
+const STORAGE_KEY_PROFILES = 'sylvanian_winter_profiles_v1';
+const STORAGE_KEY_LAST_ID = 'sylvanian_winter_last_id_v1';
+
+function sanitizeId(raw) {
+    const cleaned = (raw || '').trim().replace(/\s+/g, '');
+    return cleaned || 'GUEST';
+}
+
+function loadAllProfiles() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY_PROFILES);
+        return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+        return {};
     }
+}
+
+function saveAllProfiles(map) {
+    try {
+        localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(map));
+    } catch (e) {}
+}
+
+function createDefaultProfile(id) {
+    return {
+        id,
+        bestScore: 0,
+        bestLevel: 1,
+        coins: 0,
+        equipped: {
+            rudolph: 'classic_red',
+            sleigh: 'crimson_sleigh',
+            santa: 'classic_santa'
+        },
+        unlocked: {
+            rudolph: ['classic_red'],
+            sleigh: ['crimson_sleigh'],
+            santa: ['classic_santa']
+        }
+    };
+}
+
+let allProfiles = loadAllProfiles();
+let currentPlayerId = sanitizeId(localStorage.getItem(STORAGE_KEY_LAST_ID) || 'GUEST');
+if (!allProfiles[currentPlayerId]) {
+    allProfiles[currentPlayerId] = createDefaultProfile(currentPlayerId);
+    saveAllProfiles(allProfiles);
+}
+
+function getActiveProfile() {
+    if (!allProfiles[currentPlayerId]) {
+        allProfiles[currentPlayerId] = createDefaultProfile(currentPlayerId);
+    }
+    return allProfiles[currentPlayerId];
+}
+
+function persistCurrentProfile() {
+    allProfiles[currentPlayerId] = getActiveProfile();
+    saveAllProfiles(allProfiles);
+    try {
+        localStorage.setItem(STORAGE_KEY_LAST_ID, currentPlayerId);
+    } catch (e) {}
+    refreshProfileUI();
+}
+
+function switchPlayerId(newIdRaw) {
+    const nextId = sanitizeId(newIdRaw);
+    currentPlayerId = nextId;
+    if (!allProfiles[currentPlayerId]) {
+        allProfiles[currentPlayerId] = createDefaultProfile(currentPlayerId);
+    }
+    persistCurrentProfile();
+}
+
+function getEquippedItem(category) {
+    const prof = getActiveProfile();
+    const list = CUSTOM_CATALOG[category];
+    const eqId = prof.equipped[category];
+    return list.find(item => item.id === eqId) || list[0];
 }
 
 /* ============================================================================
@@ -419,6 +666,10 @@ class ChiptuneAudio {
     sfxCoin() {
         this.playTone(987.77, 0.07, 'square', 0.07, null, 0);
         this.playTone(1318.51, 0.16, 'square', 0.07, null, 0.06);
+    }
+    sfxNewRecord() {
+        const fanfare = [587.33, 783.99, 987.77, 1174.66, 1567.98];
+        fanfare.forEach((f, i) => this.playTone(f, 0.12, 'square', 0.09, null, i * 0.06));
     }
     sfxFishEat() {
         this.playTone(620, 0.11, 'triangle', 0.11, 880, 0);
@@ -581,15 +832,17 @@ const gameState = {
     wipeProgress: 0,
     wipeMode: 'IN',
     score: 0,
-    level: 1, // LV.1 ~ LV.10
-    hitsTaken: 0, // 0~3: 하트 3개 표시, 4번째 피격 시 게임 오버!
+    runCoins: 0,
+    isNewBestThisRun: false,
+    level: 1,
+    hitsTaken: 0,
     combo: 0,
     comboTimer: 0,
     skillGauge: 45,
     skillActiveTimer: 0,
     time: 0,
     stageDistance: 0,
-    stageGoal: 4200, // LV.1 ~ LV.10 구간 총 거리 (레벨당 약 420px)
+    stageGoal: 4200,
     baseScrollSpeed: 112,
     shakeTimer: 0,
     shakeMag: 0,
@@ -598,16 +851,12 @@ const gameState = {
     speechBubble: null,
     bossIntroTimer: 0,
     victoryBonusApplied: false,
-    // 밤하늘 비행 모드 상태
     nightFlight: false,
-    flightBannerTimer: 0,
     lastFlightBand: -1,
-    // 10콤보 생선 간식 상태
     fishDrop: null,
     catEatingTimer: 0,
-    // 중간 엘프 등장 이벤트 상태
-    elfEncounter: null, // { x, y, timer, cheered }
-    nextElfDist: 650
+    elfEncounter: null,
+    nextElfDist: 620
 };
 
 const party = {
@@ -633,7 +882,6 @@ function resetPartyHistory() {
 }
 resetPartyHistory();
 
-// Final Boss: THE GRINCH
 const boss = {
     active: false,
     x: 420,
@@ -647,7 +895,6 @@ const boss = {
     attackCount: 0
 };
 
-// Happy Kids receiving gifts in Victory Ending!
 const endingKids = [
     { x: 185, y: GROUND_Y, colorShirt: '#38bdf8', hairColor: '#78350f', hasGift: false, phase: 0 },
     { x: 225, y: GROUND_Y, colorShirt: '#f472b6', hairColor: '#facc15', hasGift: false, phase: 1.6 },
@@ -665,7 +912,8 @@ let particles = [];
 let floatingTexts = [];
 let fireworks = [];
 let confetti = [];
-let nextSpawnDist = 180;
+let nextSpawnDist = 170;
+let victoryStartTime = 0;
 
 for (let i = 0; i < 52; i++) {
     stars.push({
@@ -755,7 +1003,6 @@ function drawPixelHeart(cx, cy, filled = true, scale = 1) {
     const hiCol   = filled ? '#fecdd3' : '#475569';
     const outCol  = '#090d16';
 
-    // Outline
     pxRect(x - 7 * s, y - 5 * s, 6 * s, 4 * s, outCol);
     pxRect(x + 1 * s, y - 5 * s, 6 * s, 4 * s, outCol);
     pxRect(x - 8 * s, y - 2 * s, 16 * s, 5 * s, outCol);
@@ -763,7 +1010,6 @@ function drawPixelHeart(cx, cy, filled = true, scale = 1) {
     pxRect(x - 4 * s, y + 6 * s, 8 * s, 2 * s, outCol);
     pxRect(x - 1 * s, y + 8 * s, 3 * s, 2 * s, outCol);
 
-    // Fill
     pxRect(x - 6 * s, y - 4 * s, 5 * s, 3 * s, mainCol);
     pxRect(x + 1 * s, y - 4 * s, 5 * s, 3 * s, mainCol);
     pxRect(x - 7 * s, y - 2 * s, 14 * s, 4 * s, mainCol);
@@ -800,15 +1046,12 @@ function drawPixelFish(cx, cy, scale = 1, flipX = false) {
 
     pxRect(-10, -5, 17, 10, '#0f172a');
     pxRect(6, -6, 6, 12, '#0f172a');
-
     pxRect(-9, -4, 15, 8, '#38bdf8');
     pxRect(-8, -3, 13, 4, '#bae6fd');
     pxRect(-7, -2, 10, 2, '#ffffff');
-
     pxRect(7, -5, 4, 4, '#0284c7');
     pxRect(7, 1, 4, 4, '#0284c7');
     pxRect(-2, -7, 5, 2, '#0284c7');
-
     pxRect(-4, -3, 1, 6, '#0369a1');
     pxRect(-7, -2, 2, 2, '#0f172a');
     pxRect(-7, -2, 1, 1, '#ffffff');
@@ -816,94 +1059,69 @@ function drawPixelFish(cx, cy, scale = 1, flipX = false) {
     ctx.restore();
 }
 
-// 귀여운 크리스마스 요정 엘프 캐릭터!
 function drawChristmasElf(cx, footY, animTime) {
     const x = Math.round(cx);
     const bounce = Math.round(Math.abs(Math.sin(animTime * 8)) * 5);
     const y = Math.round(footY - bounce);
 
-    // 그림자
     pxRect(x - 14, GROUND_Y - 2, 28, 4, 'rgba(12, 22, 45, 0.45)');
-
-    // 녹색 엘프 바지 & 뾰족 신발
     pxRect(x - 7, y - 12, 5, 12, '#15803d');
     pxRect(x + 2, y - 12, 5, 12, '#15803d');
     pxRect(x - 9, y - 4, 8, 4, '#16a34a');
     pxRect(x + 2, y - 4, 8, 4, '#16a34a');
-
-    // 초록 엘프 튜닉 & 빨간 벨트
     pxRect(x - 9, y - 24, 18, 13, '#16a34a');
     pxRect(x - 9, y - 15, 18, 3, '#dc2626');
     pxRect(x - 2, y - 16, 4, 5, '#facc15');
-    // 흰 깃
     pxRect(x - 6, y - 24, 12, 3, '#ffffff');
-
-    // 얼굴 & 뾰족한 엘프 귀
     pxCircle(x, y - 32, 8, '#fde68a');
     pxRect(x - 11, y - 33, 4, 3, '#fcd34d');
     pxRect(x + 7, y - 33, 4, 3, '#fcd34d');
-
-    // 눈 & 볼터치
     pxRect(x - 4, y - 33, 2, 3, '#0f172a');
     pxRect(x + 2, y - 33, 2, 3, '#0f172a');
     pxRect(x - 5, y - 30, 2, 2, '#fb7185');
     pxRect(x + 3, y - 30, 2, 2, '#fb7185');
-
-    // 뾰족한 크리스마스 엘프 모자 + 금방울
     pxRect(x - 9, y - 40, 18, 4, '#ffffff');
     pxRect(x - 7, y - 47, 14, 7, '#16a34a');
     pxRect(x - 4, y - 53, 8, 6, '#15803d');
     pxRect(x - 1, y - 57, 4, 4, '#16a34a');
     pxCircle(x + 2, y - 58, 3, '#facc15');
 
-    // 흔드는 손에 든 작은 별 지팡이
     const wave = Math.round(Math.sin(animTime * 10) * 3);
     pxRect(x - 15, y - 24 + wave, 6, 3, '#fde68a');
     drawPixelStar(x - 17, y - 29 + wave, 5, '#fde047', '#b45309');
 }
 
-// 엔딩에서 선물을 받고 행복해하는 아이들!
 function drawHappyKid(kid, animTime) {
     const x = Math.round(kid.x);
     const happyJump = kid.hasGift ? Math.round(Math.abs(Math.sin(animTime * 9 + kid.phase)) * 8) : 0;
     const y = Math.round(kid.y - happyJump);
 
     pxRect(x - 12, GROUND_Y - 2, 24, 4, 'rgba(12, 22, 45, 0.45)');
-
-    // 다리
     pxRect(x - 6, y - 10, 4, 10, '#1e3a8a');
     pxRect(x + 2, y - 10, 4, 10, '#1e3a8a');
-
-    // 옷
     pxRect(x - 8, y - 21, 16, 12, kid.colorShirt);
-
-    // 머리 & 머리카락
     pxCircle(x, y - 28, 7, '#fde68a');
     pxRect(x - 7, y - 35, 14, 5, kid.hairColor);
-
-    // 행복한 눈 & 웃는 입
     pxRect(x - 4, y - 29, 3, 2, '#0f172a');
     pxRect(x + 1, y - 29, 3, 2, '#0f172a');
     pxRect(x - 2, y - 25, 4, 2, '#fb7185');
 
-    // 선물 상자를 두 손에 꼭 안고 기뻐하는 모습!
     if (kid.hasGift) {
         pxRect(x - 6, y - 20, 12, 10, '#ef4444');
         pxRect(x - 1, y - 20, 2, 10, '#fde047');
         pxRect(x - 6, y - 16, 12, 2, '#fde047');
-
-        // 머리 위로 떠오르는 행복 하트!
         const hOff = Math.round((animTime * 16 + kid.phase * 4) % 12);
         drawPixelHeart(x, y - 44 - hOff, true, 0.75);
     }
 }
 
 /* ============================================================================
- * 4. HERO SPRITES: 루돌푸들 + 선물 썰매(산타 실바니안 + 핫핑크 넥카라 검은 고양이)
+ * 4. CUSTOMIZABLE HERO SPRITES: 루돌푸 옷, 썰매 커스텀, 산타 캐릭터
  * ============================================================================ */
 function drawSleighReins(poodleX, poodleFootY, sleighX, sleighFootY) {
     if (gameState.invincibleTimer > 0 && Math.floor(gameState.time * 16) % 2 === 0) return;
 
+    const sleighItem = getEquippedItem('sleigh');
     const startX = Math.round(sleighX + 34);
     const startY = Math.round(sleighFootY - 34);
     const endX = Math.round(poodleX - 4);
@@ -915,14 +1133,15 @@ function drawSleighReins(poodleX, poodleFootY, sleighX, sleighFootY) {
         const rx = startX + (endX - startX) * t;
         const sag = Math.sin(t * Math.PI) * (7 + Math.sin(gameState.time * 12) * 2);
         const ry = startY + (endY - startY) * t + sag;
-        pxRect(rx, ry, 3, 2, i % 2 === 0 ? '#facc15' : '#ef4444');
+        pxRect(rx, ry, 3, 2, i % 2 === 0 ? sleighItem.trim : sleighItem.body);
     }
     const midX = (startX + endX) / 2;
     const midY = (startY + endY) / 2 + 7 + Math.sin(gameState.time * 12) * 2;
-    pxCircle(midX, midY, 3, '#fde047');
+    pxCircle(midX, midY, 3, sleighItem.trim);
 }
 
 function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrating, isFlying) {
+    const outfit = getEquippedItem('rudolph');
     const x = Math.round(cx);
     const gallopBob = (isJumping || isCelebrating || isFlying) ? 0 : Math.round(Math.abs(Math.sin(animTime * 12)) * 4);
     const flightFloat = isFlying ? Math.round(Math.sin(animTime * 9) * 5) : 0;
@@ -942,7 +1161,6 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     const chocoMid   = '#5c3120';
     const chocoLight = '#7c452e';
     const chocoCream = '#a86544';
-
     const bodyY = y - 18;
 
     const tailWag = Math.round(Math.sin(animTime * 16) * 2);
@@ -965,10 +1183,11 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     pxCircle(x + 11, bodyY - 3, 7, chocoLight);
     pxCircle(x + 12, bodyY - 4, 4, chocoCream);
 
-    pxRect(x + 2, bodyY - 10, 11, 4, '#dc2626');
-    pxRect(x + 3, bodyY - 9, 9, 2, '#16a34a');
-    pxCircle(x + 13, bodyY - 3, 4, '#facc15');
-    pxRect(x + 12, bodyY - 3, 2, 2, '#a16207');
+    // 커스텀 루돌푸 옷 / 목도리
+    pxRect(x - 4, bodyY - 10, 17, 5, outfit.scarf);
+    pxRect(x - 2, bodyY - 9, 13, 2, outfit.accent);
+    pxCircle(x + 13, bodyY - 3, 4, outfit.scarf);
+    pxRect(x + 12, bodyY - 3, 2, 2, outfit.accent);
 
     const headX = x + 9;
     const headY = bodyY - 19;
@@ -1004,7 +1223,7 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
     if (noseGlow) {
         pxCircle(headX + 13, headY + 1, 5, 'rgba(239, 68, 68, 0.35)');
     }
-    pxCircle(headX + 13, headY + 1, 3, '#ef4444');
+    pxCircle(headX + 13, headY + 1, 3, outfit.nose);
     pxRect(headX + 12, headY, 2, 1, '#fecaca');
 
     if (isAttacking) {
@@ -1013,6 +1232,8 @@ function drawRudolPoodle(cx, footY, animTime, isJumping, isAttacking, isCelebrat
 }
 
 function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCelebrating, isFlying) {
+    const sleighItem = getEquippedItem('sleigh');
+    const santaItem = getEquippedItem('santa');
     const x = Math.round(cx);
     const sleighGlide = (isJumping || isCelebrating || isFlying) ? 0 : Math.round(Math.sin(animTime * 12) * 2);
     const flightFloat = isFlying ? Math.round(Math.sin(animTime * 9 + 0.6) * 5) : 0;
@@ -1049,7 +1270,7 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     drawGiftBox(x - 22, gyBase - 36, 19, 16, '#f59e0b', '#fcd34d', '#dc2626', true);
     drawGiftBox(x - 31, gyBase - 49, 16, 13, '#ef4444', '#fca5a5', '#fde047', true);
 
-    // 핫핑크 튜브형 넥카라 + 하얀 가슴털 + 연두빛 눈 검은 고양이
+    // 핑크 넥카라 검은 고양이
     const isEatingFish = gameState.catEatingTimer > 0;
     const munchBob = isEatingFish ? Math.round(Math.abs(Math.sin(animTime * 22)) * 3) : 0;
     const catX = x - 11;
@@ -1057,28 +1278,21 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
 
     pxRect(catX - 12, catY - 5, 5, 3, '#090d16');
     pxRect(catX - 14, catY - 10, 3, 6, '#18181b');
-
     pxCircle(catX, catY - 7, 8, '#090d16');
     pxCircle(catX, catY - 8, 7, '#18181b');
     pxRect(catX + 1, catY - 13, 6, 7, '#f8fafc');
     pxRect(catX + 2, catY - 12, 4, 5, '#ffffff');
-
-    // 핫핑크 이중 튜브 넥카라 (뒤쪽)
     pxCircle(catX + 1, catY - 21, 15, '#9d174d');
     pxCircle(catX + 1, catY - 21, 14, '#ec4899');
     pxCircle(catX + 1, catY - 22, 12, '#f472b6');
     pxCircle(catX + 1, catY - 21, 10, '#be185d');
     pxCircle(catX + 1, catY - 21, 9, '#f43f5e');
-
-    // 검은 고양이 얼굴 & 귀
     pxCircle(catX + 1, catY - 21, 8, '#090d16');
     pxCircle(catX + 1, catY - 22, 7, '#18181b');
     pxRect(catX - 6, catY - 33, 5, 6, '#090d16');
     pxRect(catX - 5, catY - 31, 2, 3, '#3f3f46');
     pxRect(catX + 4, catY - 33, 5, 6, '#090d16');
     pxRect(catX + 5, catY - 31, 2, 3, '#3f3f46');
-
-    // 초록빛 연노랑 눈 & 수염
     pxRect(catX - 2, catY - 23, 3, 4, '#bef264');
     pxRect(catX - 1, catY - 23, 1, 3, '#090d16');
     pxRect(catX + 4, catY - 23, 3, 4, '#bef264');
@@ -1089,8 +1303,6 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     }
     pxRect(catX - 9, catY - 20, 4, 1, '#94a3b8');
     pxRect(catX + 8, catY - 20, 4, 1, '#94a3b8');
-
-    // 핫핑크 이중 튜브 넥카라 (앞쪽)
     pxRect(catX - 11, catY - 16, 24, 5, '#ec4899');
     pxRect(catX - 9, catY - 15, 20, 3, '#f472b6');
     pxRect(catX - 7, catY - 17, 16, 2, '#be185d');
@@ -1111,28 +1323,26 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
         pxRect(catX + 3, catY - 35 - heartFloat, 2, 2, '#f43f5e');
     }
 
-    // 산타 실바니안
+    // 커스텀 산타 캐릭터
     const sanX = x + 15;
     const sanY = y - 16;
 
     pxCircle(sanX, sanY - 24, 11, '#fffbeb');
     pxCircle(sanX, sanY - 25, 10, '#ffffff');
-
     pxRect(sanX - 8, sanY - 47, 5, 15, '#fffbeb');
     pxRect(sanX - 8, sanY - 47, 5, 4, '#78350f');
     pxRect(sanX - 6, sanY - 42, 2, 9, '#fda4af');
-
     pxRect(sanX + 3, sanY - 47, 5, 15, '#fffbeb');
     pxRect(sanX + 3, sanY - 47, 5, 4, '#78350f');
     pxRect(sanX + 4, sanY - 42, 2, 9, '#fda4af');
 
-    pxRect(sanX - 10, sanY - 35, 20, 4, '#ffffff');
-    pxRect(sanX - 7, sanY - 41, 14, 6, '#dc2626');
-    pxRect(sanX - 11, sanY - 43, 6, 5, '#ef4444');
-    pxCircle(sanX - 13, sanY - 41, 4, '#ffffff');
+    pxRect(sanX - 10, sanY - 35, 20, 4, santaItem.trim);
+    pxRect(sanX - 7, sanY - 41, 14, 6, santaItem.hat);
+    pxRect(sanX - 11, sanY - 43, 6, 5, santaItem.suit);
+    pxCircle(sanX - 13, sanY - 41, 4, santaItem.trim);
 
-    pxRect(sanX - 10, sanY - 14, 20, 14, '#dc2626');
-    pxRect(sanX - 1, sanY - 14, 4, 14, '#ffffff');
+    pxRect(sanX - 10, sanY - 14, 20, 14, santaItem.suit);
+    pxRect(sanX - 1, sanY - 14, 4, 14, santaItem.trim);
     pxRect(sanX - 10, sanY - 8, 20, 3, '#1e293b');
     pxRect(sanX + 2, sanY - 9, 5, 5, '#facc15');
 
@@ -1145,28 +1355,27 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
     pxRect(sanX + 2, sanY - 23, 2, 2, '#fb7185');
 
     const armLift = (isAttacking || isCelebrating) ? -6 : 0;
-    pxRect(sanX + 6, sanY - 13 + armLift, 11, 5, '#dc2626');
-    pxCircle(sanX + 18, sanY - 11 + armLift, 3, '#ffffff');
+    pxRect(sanX + 6, sanY - 13 + armLift, 11, 5, santaItem.suit);
+    pxCircle(sanX + 18, sanY - 11 + armLift, 3, santaItem.trim);
 
-    // 썰매 몸체
-    pxRect(x - 42, y - 4, 82, 3, '#f59e0b');
-    pxRect(x - 40, y - 3, 78, 2, '#fde047');
-    pxRect(x + 38, y - 7, 5, 4, '#f59e0b');
-    pxRect(x + 41, y - 11, 4, 5, '#fde047');
+    // 커스텀 썰매 몸체
+    pxRect(x - 42, y - 4, 82, 3, sleighItem.trim);
+    pxRect(x - 40, y - 3, 78, 2, '#fef08a');
+    pxRect(x + 38, y - 7, 5, 4, sleighItem.trim);
+    pxRect(x + 41, y - 11, 4, 5, '#fef08a');
     pxRect(x - 28, y - 10, 4, 6, '#b45309');
     pxRect(x + 22, y - 10, 4, 6, '#b45309');
 
-    pxRect(x - 44, y - 22, 74, 14, '#991b1b');
-    pxRect(x - 42, y - 20, 70, 11, '#dc2626');
-    pxRect(x + 24, y - 26, 10, 17, '#dc2626');
-    pxRect(x + 30, y - 28, 6, 15, '#ef4444');
+    pxRect(x - 44, y - 22, 74, 14, '#1e293b');
+    pxRect(x - 42, y - 20, 70, 11, sleighItem.body);
+    pxRect(x + 24, y - 26, 10, 17, sleighItem.body);
+    pxRect(x + 30, y - 28, 6, 15, sleighItem.body);
 
-    pxRect(x - 44, y - 23, 76, 3, '#facc15');
-    pxRect(x - 42, y - 10, 72, 2, '#f59e0b');
+    pxRect(x - 44, y - 23, 76, 3, sleighItem.trim);
+    pxRect(x - 42, y - 10, 72, 2, sleighItem.trim);
     pxCircle(x + 2, y - 15, 5, '#15803d');
     pxRect(x + 1, y - 16, 3, 3, '#fde047');
 
-    // 밤하늘 비행 중엔 썰매 아래 황금 성운 & 별가루 트레일!
     if (isFlying) {
         const glow = Math.floor(animTime * 16) % 3;
         pxRect(x - 52 - glow * 4, y - 3, 6, 3, '#fde047');
@@ -1179,7 +1388,7 @@ function drawGiftSleighTeam(cx, footY, animTime, isJumping, isAttacking, isCeleb
 }
 
 /* ============================================================================
- * 5. BACKGROUNDS, OBSTACLES & THE GRINCH BOSS RENDERING
+ * 5. BACKGROUNDS, COINS, OBSTACLES & THE GRINCH BOSS RENDERING
  * ============================================================================ */
 function drawNightSkyAndStars() {
     const skyGrad = ctx.createLinearGradient(0, 0, 0, gameState.nightFlight ? PLAY_H : 380);
@@ -1195,7 +1404,6 @@ function drawNightSkyAndStars() {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, PLAY_H);
 
-    // 밤하늘 초승달 & 오로라 느낌 별빛
     if (gameState.nightFlight) {
         pxCircle(295, 105, 18, '#fef08a');
         pxCircle(302, 101, 16, '#0f1c42');
@@ -1350,7 +1558,6 @@ function drawCozyCabin(cx, baseY) {
     };
     drawWin(x - 40, y - 50);
     drawWin(x + 22, y - 50);
-
     pxRect(x - 10, y - 42, 20, 42, '#452210');
     pxCircle(x, y - 28, 6, '#15803d');
     pxRect(x - 2, y - 34, 4, 3, '#ef4444');
@@ -1392,7 +1599,6 @@ function drawEstateGate(gateX, baseY, isOpen = false) {
 
     drawPillar(x - 76);
     drawPillar(x + 76);
-
     pxRect(x - 64, y - 132, 128, 6, '#1e293b');
     pxRect(x - 52, y - 142, 104, 6, '#1e293b');
     pxCircle(x, y - 136, 10, '#15803d');
@@ -1413,10 +1619,8 @@ function drawEstateGate(gateX, baseY, isOpen = false) {
 
 function drawVillageBackground() {
     drawNightSkyAndStars();
-
     const dist = gameState.stageDistance;
 
-    // 밤하늘 비행 모드일 때는 구름 & 별빛 하늘 위를 날고, 평소엔 마을/설원 배경!
     if (gameState.nightFlight) {
         const cloudOff = (dist * 0.5) % 220;
         for (let i = -1; i < 3; i++) {
@@ -1425,7 +1629,6 @@ function drawVillageBackground() {
             pxCircle(cx, cy, 18, 'rgba(147, 197, 253, 0.22)');
             pxCircle(cx + 16, cy + 2, 14, 'rgba(147, 197, 253, 0.18)');
         }
-        // 아래쪽 멀리 설원 능선만 은은하게 표시
         pxRect(0, 535, W, PLAY_H - 535, '#132247');
         pxRect(0, 532, W, 5, '#60a5fa');
         return;
@@ -1537,7 +1740,6 @@ function drawObstacle(obs) {
     }
 }
 
-// THE GRINCH BOSS
 function drawGrinchBoss() {
     if (!boss.active || boss.state === 'DEFEATED') return;
 
@@ -1555,29 +1757,22 @@ function drawGrinchBoss() {
     const fluffWhite  = '#f8fafc';
 
     pxRect(bx - 54, GROUND_Y - 3, 108, 7, 'rgba(9, 16, 36, 0.6)');
-
     pxRect(bx - 36, by - 46, 26, 34, grinchDark);
     pxRect(bx + 10, by - 46, 26, 34, grinchDark);
     pxRect(bx - 34, by - 44, 22, 30, grinchMid);
     pxRect(bx + 12, by - 44, 22, 30, grinchMid);
-
     pxRect(bx - 48, by - 14, 38, 14, santaRed);
     pxRect(bx - 54, by - 18, 10, 8, santaRed);
     pxRect(bx - 38, by - 18, 28, 5, fluffWhite);
-
     pxRect(bx + 6, by - 14, 38, 14, santaRed);
     pxRect(bx + 2, by - 18, 28, 5, fluffWhite);
-
     pxRect(bx - 48, by - 144 + breath, 96, 100, santaDark);
     pxRect(bx - 44, by - 140 + breath, 88, 94, santaRed);
-
     pxRect(bx - 48, by - 52 + breath, 96, 10, fluffWhite);
     pxRect(bx - 8, by - 140 + breath, 12, 92, fluffWhite);
-
     pxRect(bx - 46, by - 88 + breath, 92, 12, '#0f172a');
     pxRect(bx - 14, by - 92 + breath, 24, 20, '#facc15');
     pxRect(bx - 8, by - 86 + breath, 12, 8, '#0f172a');
-
     pxCircle(bx - 44, by - 138 + breath, 18, fluffWhite);
     pxCircle(bx + 42, by - 138 + breath, 18, fluffWhite);
 
@@ -1602,25 +1797,20 @@ function drawGrinchBoss() {
     pxCircle(bx - 2, hy + 4, 24, grinchLight);
     pxRect(bx - 22, hy - 24, 40, 26, grinchMid);
     pxRect(bx - 18, hy - 22, 32, 22, grinchLight);
-
     pxRect(bx - 28, hy - 28, 52, 9, fluffWhite);
     pxRect(bx - 22, hy - 42, 40, 15, santaRed);
     pxRect(bx + 12, hy - 48, 22, 14, santaRed);
     pxRect(bx + 26, hy - 42, 12, 16, santaDark);
     pxCircle(bx + 32, hy - 24, 8, fluffWhite);
-
     pxRect(bx - 26, hy - 14, 18, 4, '#052e16');
     pxRect(bx - 18, hy - 10, 12, 4, '#052e16');
     pxRect(bx + 4, hy - 14, 18, 4, '#052e16');
     pxRect(bx + 2, hy - 10, 12, 4, '#052e16');
-
     pxRect(bx - 22, hy - 6, 12, 7, '#fef08a');
     pxRect(bx - 19, hy - 5, 5, 5, '#dc2626');
     pxRect(bx + 4, hy - 6, 12, 7, '#fef08a');
     pxRect(bx + 7, hy - 5, 5, 5, '#dc2626');
-
     pxRect(bx - 6, hy + 3, 8, 5, '#15803d');
-
     pxRect(bx - 26, hy + 11, 48, 4, '#052e16');
     pxRect(bx - 28, hy + 8, 5, 5, '#052e16');
     pxRect(bx + 20, hy + 8, 5, 5, '#052e16');
@@ -1631,9 +1821,14 @@ function drawGrinchBoss() {
 }
 
 /* ============================================================================
- * 6. UI, HUD (하트 3개 + LV.1~10) & BOSS HEALTH BAR
+ * 6. HUD (득점 옆 코인 적립 + LV.1~10 + 하트 3개)
  * ============================================================================ */
 function drawPersistentArcadeHUD() {
+    const prof = getActiveProfile();
+    const displayCoins = gameState.phase === 'STAGE1' || gameState.phase === 'BOSS_INTRO' || gameState.phase === 'BOSS'
+        ? (prof.coins + gameState.runCoins)
+        : prof.coins;
+
     pxRect(0, PLAY_H, W, HUD_H, '#141824');
     pxRect(0, PLAY_H, W, 4, '#64748b');
     pxRect(0, PLAY_H + 4, W, 2, '#94a3b8');
@@ -1644,17 +1839,23 @@ function drawPersistentArcadeHUD() {
     pxRect(W - 14, PLAY_H + 12, 4, 4, '#94a3b8');
 
     const textY = PLAY_H + HUD_H / 2 + 2;
-    // 왼쪽: 점수
-    drawPixelText('SCORE:', 16, textY, 10, '#f8fafc', '#090d16', 'left', 'en');
-    drawPixelText(String(gameState.score), 78, textY, 10, '#fde047', '#090d16', 'left', 'en');
 
-    // 중앙: 레벨 (LV.1 ~ LV.10)
-    drawPixelText(`LV.${gameState.level}`, 192, textY, 10, '#67e8f9', '#090d16', 'center', 'en');
+    // 1) 득점
+    drawPixelText('SCORE:', 12, textY, 9, '#f8fafc', '#090d16', 'left', 'en');
+    drawPixelText(String(gameState.score), 62, textY, 9, '#fde047', '#090d16', 'left', 'en');
 
-    // 오른쪽: 생명 하트 3개 (4번째 피격 시 모두 소진되며 게임 오버)
+    // 2) 득점 옆 코인 적립 표시!
+    pxCircle(126, textY, 6, '#f59e0b');
+    pxCircle(126, textY, 4, '#fde047');
+    drawPixelText(String(displayCoins), 136, textY, 9, '#fcd34d', '#090d16', 'left', 'en');
+
+    // 3) 레벨
+    drawPixelText(`LV.${gameState.level}`, 196, textY, 9, '#67e8f9', '#090d16', 'center', 'en');
+
+    // 4) 생명 하트 3개 (4번째 피격 시 게임 오버)
     const remainingHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
     for (let h = 0; h < MAX_HEARTS; h++) {
-        drawPixelHeart(250 + h * 26, textY, h < remainingHearts, 1.05);
+        drawPixelHeart(246 + h * 26, textY, h < remainingHearts, 1.0);
     }
 
     if (gameState.phase === 'STAGE1' || gameState.phase === 'BOSS_INTRO' || gameState.phase === 'BOSS') {
@@ -1739,7 +1940,7 @@ function drawBossHealthBar() {
 }
 
 /* ============================================================================
- * 7. GAMEPLAY, LEVELS (1~10), NIGHT FLIGHT, ELF & COMBAT LOGIC
+ * 7. GAMEPLAY, COINS, HIGH SCORE RECORDING & COMBAT LOGIC
  * ============================================================================ */
 function getCurrentScrollSpeed() {
     const levelBoost = (gameState.level - 1) * 9.5;
@@ -1751,14 +1952,41 @@ function triggerScreenShake(mag = 5, dur = 0.18) {
     gameState.shakeTimer = Math.max(gameState.shakeTimer, dur);
 }
 
-function addScore(pts, x, y, color = '#ffffff') {
+function commitRunProgressToProfile() {
+    const prof = getActiveProfile();
+    prof.coins += gameState.runCoins;
+    gameState.runCoins = 0;
+
+    if (gameState.score > prof.bestScore) {
+        prof.bestScore = gameState.score;
+        gameState.isNewBestThisRun = true;
+        audio.sfxNewRecord();
+    }
+    if (gameState.level > prof.bestLevel) {
+        prof.bestLevel = gameState.level;
+    }
+    persistCurrentProfile();
+}
+
+function addScoreAndCoin(pts, coinGain, x, y, color = '#ffffff') {
     const bonus = gameState.combo >= 3 ? Math.floor(pts * 0.5) : 0;
     const total = pts + bonus;
     gameState.score += total;
-    saveHighScore(gameState.score);
+    gameState.runCoins += coinGain;
+
+    const prof = getActiveProfile();
+    if (gameState.score > prof.bestScore) {
+        prof.bestScore = gameState.score;
+        gameState.isNewBestThisRun = true;
+    }
+    if (gameState.level > prof.bestLevel) {
+        prof.bestLevel = gameState.level;
+    }
+
     if (x !== undefined && y !== undefined) {
+        const label = coinGain > 0 ? `+${total} (+${coinGain}🪙)` : `+${total}`;
         floatingTexts.push({
-            text: `+${total}`,
+            text: label,
             x,
             y,
             vy: -42,
@@ -1830,6 +2058,8 @@ function startGameFromTitle() {
 
 function initNewRun() {
     gameState.score = 0;
+    gameState.runCoins = 0;
+    gameState.isNewBestThisRun = false;
     gameState.level = 1;
     gameState.hitsTaken = 0;
     gameState.combo = 0;
@@ -1841,7 +2071,6 @@ function initNewRun() {
     gameState.speechBubble = null;
     gameState.victoryBonusApplied = false;
     gameState.nightFlight = false;
-    gameState.flightBannerTimer = 0;
     gameState.lastFlightBand = -1;
     gameState.fishDrop = null;
     gameState.catEatingTimer = 0;
@@ -1865,6 +2094,7 @@ function initNewRun() {
     boss.hp = boss.maxHp;
     boss.x = 430;
     boss.state = 'ENTER';
+    refreshProfileUI();
 }
 
 function handleJump() {
@@ -1882,7 +2112,6 @@ function handleJump() {
     }
     if (gameState.phase !== 'STAGE1' && gameState.phase !== 'BOSS' && gameState.phase !== 'BOSS_INTRO') return;
 
-    // 밤하늘 비행 구간일 땐 하늘 위로 날아오르는 윙-부스트 점프!
     if (gameState.nightFlight) {
         party.vy = -310;
         audio.sfxDoubleJump();
@@ -1959,7 +2188,6 @@ function handleSkill() {
     }
 }
 
-// 하트 3개 시스템: 4번째 피격 시 게임 오버!
 function hurtPlayer() {
     if (gameState.invincibleTimer > 0 || gameState.skillActiveTimer > 0) return;
     gameState.hitsTaken++;
@@ -1971,6 +2199,7 @@ function hurtPlayer() {
 
     const leftHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
     if (gameState.hitsTaken >= MAX_HITS_BEFORE_GAMEOVER) {
+        commitRunProgressToProfile();
         gameState.phase = 'GAMEOVER';
         gameState.nightFlight = false;
         audio.stopBGM();
@@ -1995,24 +2224,24 @@ function spawnStageWave() {
     if (pattern === 0) {
         for (let i = 0; i < 5; i++) {
             const arcY = baseY - 58 - Math.sin((i / 4) * Math.PI) * 58;
-            coins.push({ x: startX + i * 34, y: arcY, value: 100, phase: i * 0.5 });
+            coins.push({ x: startX + i * 34, y: arcY, value: 100, coinAmt: 1, phase: i * 0.5 });
         }
         obstacles.push({ type: 'SNOWMAN', x: startX + 68, y: baseY, hp: 1 });
     } else if (pattern === 1) {
         for (let i = 0; i < 4; i++) {
-            coins.push({ x: startX + i * 36, y: baseY - 28, value: 100, phase: i * 0.4 });
-            coins.push({ x: startX + i * 36, y: baseY - 72, value: 200, phase: i * 0.4 + 1 });
+            coins.push({ x: startX + i * 36, y: baseY - 28, value: 100, coinAmt: 1, phase: i * 0.4 });
+            coins.push({ x: startX + i * 36, y: baseY - 72, value: 200, coinAmt: 2, phase: i * 0.4 + 1 });
         }
     } else if (pattern === 2) {
         obstacles.push({ type: 'SNOWBALL', x: startX + 30, y: baseY, vxExtra: 52 + gameState.level * 4, hp: 1 });
-        coins.push({ x: startX + 30, y: baseY - 88, value: 200, phase: 0 });
-        coins.push({ x: startX + 64, y: baseY - 88, value: 200, phase: 0.5 });
+        coins.push({ x: startX + 30, y: baseY - 88, value: 200, coinAmt: 2, phase: 0 });
+        coins.push({ x: startX + 64, y: baseY - 88, value: 200, coinAmt: 2, phase: 0.5 });
         gameState.speechBubble = { text: '조심해!', timer: 1.25 };
     } else {
         obstacles.push({ type: 'SNOWMAN', x: startX + 20, y: baseY, hp: 1 });
         obstacles.push({ type: 'SNOWMAN', x: startX + 95, y: baseY, hp: 1 });
         for (let i = 0; i < 3; i++) {
-            coins.push({ x: startX + 20 + i * 38, y: baseY - 92, value: 200, phase: i });
+            coins.push({ x: startX + 20 + i * 38, y: baseY - 92, value: 200, coinAmt: 2, phase: i });
         }
     }
 }
@@ -2029,7 +2258,6 @@ function update(dt) {
     if (gameState.skillActiveTimer > 0) gameState.skillActiveTimer = Math.max(0, gameState.skillActiveTimer - dt);
     if (party.attackAnim > 0) party.attackAnim = Math.max(0, party.attackAnim - dt);
     if (gameState.catEatingTimer > 0) gameState.catEatingTimer = Math.max(0, gameState.catEatingTimer - dt);
-    if (gameState.flightBannerTimer > 0) gameState.flightBannerTimer = Math.max(0, gameState.flightBannerTimer - dt);
 
     if (gameState.comboTimer > 0) {
         gameState.comboTimer -= dt;
@@ -2062,9 +2290,7 @@ function update(dt) {
 
     if (gameState.phase === 'TITLE' || gameState.phase === 'GAMEOVER') return;
 
-    // Jump & Night Flight Physics
     if (gameState.nightFlight && gameState.phase === 'STAGE1') {
-        // 밤하늘 비행 모드: 공중에 떠서 부드럽게 날아다님!
         party.vy += 620 * dt;
         party.y += party.vy * dt;
         const minFlyY = 175;
@@ -2084,7 +2310,6 @@ function update(dt) {
     party.history.unshift({ y: party.y, vy: party.vy });
     if (party.history.length > 36) party.history.pop();
 
-    // 10콤보 생선 낙하 & 먹기 업데이트
     if (gameState.fishDrop) {
         const sleighHist = party.history[Math.min(11, party.history.length - 1)];
         const sleighX = gameState.phase === 'VICTORY' ? 132 : (party.leadX - 114);
@@ -2103,7 +2328,7 @@ function update(dt) {
             gameState.skillGauge = Math.min(100, gameState.skillGauge + 25);
             audio.sfxFishEat();
             spawnHitExplosion(catMouthX, catMouthY, 14);
-            addScore(1000, catMouthX, catMouthY - 26, '#f472b6');
+            addScoreAndCoin(1000, 2, catMouthX, catMouthY - 26, '#f472b6');
             gameState.speechBubble = { text: '냥! 맛있다🐟', timer: 1.5 };
         }
     }
@@ -2142,7 +2367,7 @@ function update(dt) {
                 audio.sfxHitEnemy();
                 spawnHitExplosion(obs.x, obs.y - 22, 12);
                 addCombo();
-                addScore(200, obs.x, obs.y - 38, '#a7f3d0');
+                addScoreAndCoin(200, 0, obs.x, obs.y - 38, '#a7f3d0');
                 consumed = true;
                 break;
             }
@@ -2161,7 +2386,7 @@ function update(dt) {
                     bossProjectiles.splice(j, 1);
                     audio.sfxHitEnemy();
                     addCombo();
-                    addScore(200, bp.x, bp.y, '#a3e635');
+                    addScoreAndCoin(200, 0, bp.x, bp.y, '#a3e635');
                 }
                 consumed = true;
                 break;
@@ -2179,7 +2404,7 @@ function update(dt) {
                 audio.sfxHitEnemy();
                 addCombo();
                 spawnHitExplosion(proj.x, proj.y, 10);
-                addScore(50, boss.x - 45 + (Math.random() * 24 - 12), proj.y - 10, '#fde047');
+                addScoreAndCoin(50, 0, boss.x - 45 + (Math.random() * 24 - 12), proj.y - 10, '#fde047');
                 triggerScreenShake(3, 0.08);
                 playerProjectiles.splice(i, 1);
 
@@ -2221,7 +2446,7 @@ function update(dt) {
         if (picked) {
             audio.sfxCoin();
             addCombo();
-            addScore(c.value, party.leadX - 110, party.y - 58, '#ffffff');
+            addScoreAndCoin(c.value, c.coinAmt || 1, party.leadX - 110, party.y - 58, '#fde047');
             spawnHitExplosion(c.x, c.y, 5);
             coins.splice(i, 1);
         }
@@ -2231,7 +2456,6 @@ function update(dt) {
         gameState.stageDistance += curSpeed * dt;
         gameState.skillGauge = Math.min(100, gameState.skillGauge + dt * 3.5);
 
-        // LV.1 ~ LV.10 계산
         const newLevel = Math.min(MAX_LEVEL, 1 + Math.floor((gameState.stageDistance / gameState.stageGoal) * MAX_LEVEL));
         if (newLevel > gameState.level) {
             gameState.level = newLevel;
@@ -2247,17 +2471,15 @@ function update(dt) {
             });
         }
 
-        // 밤하늘 비행 구간 전환 (레벨 3~4 구간과 레벨 7~8 구간에서 밤하늘 비행!)
         const flightBand = Math.floor(gameState.stageDistance / 850);
         const shouldFly = (flightBand === 1 || flightBand === 3);
         if (shouldFly && !gameState.nightFlight && gameState.lastFlightBand !== flightBand) {
             gameState.nightFlight = true;
             gameState.lastFlightBand = flightBand;
-            gameState.flightBannerTimer = 2.0;
             party.vy = -260;
             audio.playBGM('FLIGHT');
             floatingTexts.push({
-                text: '🌙 밤하늘 비행 시작! (점프로 고도 조절) 🌙',
+                text: '🌙 밤하늘 비행 시작! (SPACE로 상승) 🌙',
                 x: W / 2,
                 y: 110,
                 vy: 0,
@@ -2270,7 +2492,6 @@ function update(dt) {
             audio.playBGM('STAGE1');
         }
 
-        // 중간 엘프 조우 이벤트!
         if (!gameState.elfEncounter && gameState.stageDistance >= gameState.nextElfDist && gameState.stageDistance < gameState.stageGoal - 300) {
             gameState.elfEncounter = {
                 x: W + 24,
@@ -2288,8 +2509,8 @@ function update(dt) {
                 elf.cheered = true;
                 audio.sfxElfMeet();
                 gameState.skillGauge = Math.min(100, gameState.skillGauge + 30);
-                addScore(500, elf.x, elf.y - 68, '#4ade80');
-                gameState.speechBubble = { text: '엘프의 축복! ✨', timer: 1.6 };
+                addScoreAndCoin(500, 3, elf.x, elf.y - 68, '#4ade80');
+                gameState.speechBubble = { text: '엘프 선물! +3🪙', timer: 1.6 };
                 spawnHitExplosion(elf.x, elf.y - 30, 12);
             }
             if (elf.x < -40) {
@@ -2315,7 +2536,6 @@ function update(dt) {
             }
         }
 
-        // LV.10 통과 -> 그린치 보스 등장!
         if (gameState.stageDistance >= gameState.stageGoal) {
             gameState.nightFlight = false;
             gameState.elfEncounter = null;
@@ -2374,6 +2594,7 @@ function update(dt) {
                     x: 90 + Math.random() * 120,
                     y: GROUND_Y - 85 - Math.random() * 35,
                     value: 200,
+                    coinAmt: 2,
                     phase: Math.random()
                 });
             }
@@ -2410,7 +2631,6 @@ function update(dt) {
         }
     }
     else if (gameState.phase === 'VICTORY') {
-        // 산타 일행이 아이들에게 순차적으로 선물을 전달!
         for (let i = 0; i < endingKids.length; i++) {
             const k = endingKids[i];
             if (!k.hasGift && gameState.time > (victoryStartTime + 0.6 + i * 0.55)) {
@@ -2456,8 +2676,6 @@ function update(dt) {
     }
 }
 
-let victoryStartTime = 0;
-
 function defeatBossAndWin() {
     boss.state = 'DEFEATED';
     bossProjectiles = [];
@@ -2470,7 +2688,8 @@ function defeatBossAndWin() {
         const leftHearts = Math.max(0, MAX_HEARTS - gameState.hitsTaken);
         const clearBonus = 5000 + leftHearts * 1000;
         gameState.score += clearBonus;
-        saveHighScore(gameState.score);
+        gameState.runCoins += 10;
+        commitRunProgressToProfile();
     }
 
     for (const k of endingKids) k.hasGift = false;
@@ -2504,7 +2723,7 @@ function drawTitleLogoAndPrompt() {
     drawPixelText('윈터 어드벤처', W / 2, 128, 36, iceGrad, '#0c4a6e', 'center', 'ko');
 
     if (Math.floor(gameState.time * 2.4) % 2 === 0) {
-        drawPixelText('▶ START 버튼을 누르세요', W / 2, 186, 15, '#ffffff', '#0f172a', 'center', 'ko');
+        drawPixelText('▶ 조작키 확인 후 시작!', W / 2, 186, 14, '#ffffff', '#0f172a', 'center', 'ko');
     }
 }
 
@@ -2621,12 +2840,10 @@ function render() {
             }
         }
 
-        // 중간 엘프 캐릭터 렌더링
         if (gameState.elfEncounter) {
             drawChristmasElf(gameState.elfEncounter.x, gameState.elfEncounter.y, gameState.time);
         }
 
-        // 승리 엔딩: 선물 받고 행복해하는 아이들 렌더링
         if (gameState.phase === 'VICTORY') {
             for (const kid of endingKids) {
                 drawHappyKid(kid, gameState.time);
@@ -2657,7 +2874,6 @@ function render() {
         drawGiftSleighTeam(sleighX, sleighY, gameState.time, sleighJumping, isAttacking, celebrating, isFlying);
         drawRudolPoodle(poodleX, poodleY, gameState.time, poodleJumping, isAttacking, celebrating, isFlying);
 
-        // 10콤보 생선 낙하 렌더링
         if (gameState.fishDrop) {
             const fx = gameState.fishDrop.x + Math.sin(gameState.fishDrop.wobble) * 5;
             const fy = gameState.fishDrop.y;
@@ -2734,31 +2950,41 @@ function render() {
             }
         }
         else if (gameState.phase === 'VICTORY') {
-            const winGrad = ctx.createLinearGradient(0, 145, 0, 205);
+            const winGrad = ctx.createLinearGradient(0, 125, 0, 175);
             winGrad.addColorStop(0, '#fff1f2');
             winGrad.addColorStop(0.45, '#ec4899');
             winGrad.addColorStop(1, '#facc15');
-            drawPixelText('승리!', W / 2, 172, 46, winGrad, '#3b0764', 'center', 'ko');
+            drawPixelText('승리!', W / 2, 148, 42, winGrad, '#3b0764', 'center', 'ko');
 
-            drawPixelText('산타가 선물을 전달했어요!', W / 2, 214, 14, '#fde047', '#0f172a', 'center', 'ko');
+            if (gameState.isNewBestThisRun) {
+                drawPixelText('★ NEW RECORD! 최고기록 달성! ★', W / 2, 184, 12, '#fde047', '#78350f', 'center', 'ko');
+            }
+            drawPixelText('산타가 선물을 전달했어요!', W / 2, 210, 13, '#ffffff', '#0f172a', 'center', 'ko');
 
-            drawPixelText(`HIGH SCORE: ${highScore}`, W / 2, 536, 11, '#fef08a', '#0f172a', 'center', 'en');
+            const prof = getActiveProfile();
+            drawPixelText(`${currentPlayerId} BEST: ${prof.bestScore} · COIN: ${prof.coins}`, W / 2, 536, 10, '#fef08a', '#0f172a', 'center', 'en');
 
             if (Math.floor(gameState.time * 2.5) % 2 === 0) {
-                drawPixelText('▶ 터치 또는 SPACE로 다시 플레이', W / 2, 248, 11, '#ffffff', '#0f172a', 'center', 'ko');
+                drawPixelText('▶ 상단 [커스텀]으로 꾸미기 · SPACE로 재시작', W / 2, 238, 10, '#67e8f9', '#0f172a', 'center', 'ko');
             }
         }
         else if (gameState.phase === 'GAMEOVER') {
-            ctx.fillStyle = 'rgba(9, 13, 24, 0.78)';
+            const prof = getActiveProfile();
+            ctx.fillStyle = 'rgba(9, 13, 24, 0.80)';
             ctx.fillRect(0, 0, W, PLAY_H);
 
-            drawPixelText('GAME OVER', W / 2, 215, 24, '#fb7185', '#4c0519', 'center', 'en');
-            drawPixelText('4번 부딪혀 게임 종료!', W / 2, 255, 15, '#f8fafc', '#0f172a', 'center', 'ko');
-            drawPixelText(`SCORE: ${gameState.score} · LV.${gameState.level}`, W / 2, 292, 12, '#fde047', '#0f172a', 'center', 'en');
+            drawPixelText('GAME OVER', W / 2, 195, 24, '#fb7185', '#4c0519', 'center', 'en');
+            if (gameState.isNewBestThisRun) {
+                drawPixelText('★ NEW RECORD! 최고기록 달성! ★', W / 2, 228, 12, '#fde047', '#78350f', 'center', 'ko');
+            } else {
+                drawPixelText('4번 부딪혀 게임 종료!', W / 2, 228, 14, '#f8fafc', '#0f172a', 'center', 'ko');
+            }
+            drawPixelText(`SCORE: ${gameState.score} · BEST: ${prof.bestScore}`, W / 2, 262, 10, '#67e8f9', '#0f172a', 'center', 'en');
+            drawPixelText(`${currentPlayerId} 보유 코인: ${prof.coins} 🪙`, W / 2, 288, 12, '#fde047', '#0f172a', 'center', 'ko');
 
-            pxRect(66, 330, W - 132, 40, '#0284c7');
-            pxRect(68, 332, W - 136, 36, '#38bdf8');
-            drawPixelText('🔄 다시 시작 (SPACE)', W / 2, 350, 13, '#ffffff', '#0c4a6e', 'center', 'ko');
+            pxRect(66, 318, W - 132, 38, '#0284c7');
+            pxRect(68, 320, W - 136, 34, '#38bdf8');
+            drawPixelText('🔄 다시 시작 (SPACE)', W / 2, 337, 12, '#ffffff', '#0c4a6e', 'center', 'ko');
         }
     }
 
@@ -2770,14 +2996,221 @@ function render() {
 }
 
 /* ============================================================================
- * 10. INPUT BINDINGS
+ * 10. MODALS, CUSTOM SHOP, LEADERBOARD & INPUT BINDINGS
  * ============================================================================ */
-let isHelpOpen = false;
+let activeModalId = 'startGuideModal'; // PC 시작 전 조작키 안내 먼저 공지!
+let activeCustomTab = 'rudolph';
+
+function openModal(id) {
+    document.querySelectorAll('.overlay-modal').forEach(el => el.classList.add('hidden'));
+    const target = document.getElementById(id);
+    if (target) {
+        target.classList.remove('hidden');
+        activeModalId = id;
+        refreshProfileUI();
+        if (id === 'customModal') renderCustomShop();
+        if (id === 'boardModal') renderLeaderboard();
+    }
+}
+
+function closeAllModals() {
+    document.querySelectorAll('.overlay-modal').forEach(el => el.classList.add('hidden'));
+    activeModalId = null;
+}
+
+function refreshProfileUI() {
+    const prof = getActiveProfile();
+    const idInput = document.getElementById('playerIdInput');
+    if (idInput && document.activeElement !== idInput) {
+        idInput.value = currentPlayerId === 'GUEST' ? '' : currentPlayerId;
+    }
+    const idLabel = document.getElementById('activeIdLabel');
+    const bestLabel = document.getElementById('activeBestLabel');
+    const coinLabel = document.getElementById('activeCoinLabel');
+    const cIdText = document.getElementById('customIdText');
+    const cCoinText = document.getElementById('customCoinText');
+
+    if (idLabel) idLabel.textContent = currentPlayerId;
+    if (bestLabel) bestLabel.textContent = String(prof.bestScore);
+    if (coinLabel) coinLabel.textContent = `${prof.coins} 🪙`;
+    if (cIdText) cIdText.textContent = currentPlayerId;
+    if (cCoinText) cCoinText.textContent = String(prof.coins);
+}
+
+function renderCustomShop() {
+    const prof = getActiveProfile();
+    const container = document.getElementById('customListContainer');
+    if (!container) return;
+
+    const list = CUSTOM_CATALOG[activeCustomTab] || [];
+    const unlockedArr = prof.unlocked[activeCustomTab] || [];
+    const equippedId = prof.equipped[activeCustomTab];
+
+    container.innerHTML = '';
+    for (const item of list) {
+        const isUnlocked = unlockedArr.includes(item.id) || item.price === 0;
+        const isEquipped = equippedId === item.id;
+
+        const row = document.createElement('div');
+        row.className = 'custom-item';
+
+        const leftInfo = document.createElement('div');
+        leftInfo.innerHTML = `<div style="font-weight:bold; color:#f8fafc;">${item.name}</div><div style="color:#fcd34d; font-size:10px;">${item.price === 0 ? '기본 제공' : `가격: ${item.price} 🪙`}</div>`;
+
+        const actionBtn = document.createElement('button');
+        if (isEquipped) {
+            actionBtn.className = 'equip-btn equipped';
+            actionBtn.textContent = '장착중';
+        } else if (isUnlocked) {
+            actionBtn.className = 'equip-btn';
+            actionBtn.textContent = '장착하기';
+            actionBtn.onclick = () => {
+                prof.equipped[activeCustomTab] = item.id;
+                persistCurrentProfile();
+                renderCustomShop();
+                audio.sfxCoin();
+            };
+        } else {
+            actionBtn.className = 'equip-btn buy';
+            actionBtn.textContent = `구매 (${item.price}🪙)`;
+            actionBtn.onclick = () => {
+                if (prof.coins < item.price) {
+                    actionBtn.textContent = '코인 부족!';
+                    setTimeout(() => renderCustomShop(), 700);
+                    return;
+                }
+                prof.coins -= item.price;
+                if (!prof.unlocked[activeCustomTab].includes(item.id)) {
+                    prof.unlocked[activeCustomTab].push(item.id);
+                }
+                prof.equipped[activeCustomTab] = item.id;
+                persistCurrentProfile();
+                renderCustomShop();
+                audio.sfxLevelUp();
+            };
+        }
+
+        row.appendChild(leftInfo);
+        row.appendChild(actionBtn);
+        container.appendChild(row);
+    }
+}
+
+function renderLeaderboard() {
+    const prof = getActiveProfile();
+    const banner = document.getElementById('myBestBanner');
+    const tbody = document.getElementById('leaderboardBody');
+    if (banner) {
+        banner.textContent = `[${currentPlayerId}] 내 최고기록: ${prof.bestScore}점 · 보유 코인: ${prof.coins}🪙`;
+    }
+    if (!tbody) return;
+
+    const rows = Object.values(allProfiles).sort((a, b) => b.bestScore - a.bestScore);
+    tbody.innerHTML = '';
+
+    if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">아직 기록이 없어요!</td></tr>';
+        return;
+    }
+
+    rows.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        if (r.id === currentPlayerId) {
+            tr.style.background = 'rgba(56, 189, 248, 0.16)';
+        }
+        tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td style="font-weight:bold; color:#fde047;">${r.id}</td>
+            <td>${r.bestScore}</td>
+            <td>LV.${r.bestLevel || 1}</td>
+            <td>${r.coins}🪙</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+document.getElementById('saveIdBtn').addEventListener('click', () => {
+    const input = document.getElementById('playerIdInput');
+    switchPlayerId(input ? input.value : 'GUEST');
+    audio.init();
+    audio.sfxCoin();
+});
+
+document.getElementById('startFromGuideBtn').addEventListener('click', () => {
+    const input = document.getElementById('playerIdInput');
+    if (input && input.value.trim()) {
+        switchPlayerId(input.value);
+    }
+    closeAllModals();
+    if (gameState.phase === 'TITLE') {
+        startGameFromTitle();
+    }
+});
+
+document.getElementById('customOpenBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (gameState.phase === 'GAMEOVER' || gameState.phase === 'VICTORY') {
+        commitRunProgressToProfile();
+    }
+    openModal('customModal');
+});
+
+document.getElementById('closeCustomBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeAllModals();
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCustomTab = btn.getAttribute('data-tab') || 'rudolph';
+        renderCustomShop();
+    });
+});
+
+document.getElementById('boardOpenBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (gameState.phase === 'GAMEOVER' || gameState.phase === 'VICTORY') {
+        commitRunProgressToProfile();
+    }
+    openModal('boardModal');
+});
+
+document.getElementById('closeBoardBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeAllModals();
+});
+
+document.getElementById('helpBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openModal('startGuideModal');
+});
+
+const muteBtn = document.getElementById('muteBtn');
+muteBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const muted = audio.toggleMute();
+    muteBtn.textContent = muted ? '🔇 음소거' : '🔊 BGM';
+});
 
 window.addEventListener('keydown', (e) => {
-    if (isHelpOpen) {
-        if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') {
-            toggleHelpModal(false);
+    const idInput = document.getElementById('playerIdInput');
+    if (idInput && document.activeElement === idInput) {
+        if (e.code === 'Enter') {
+            e.preventDefault();
+            switchPlayerId(idInput.value);
+            idInput.blur();
+        }
+        return;
+    }
+
+    if (activeModalId) {
+        if (e.code === 'Space' && activeModalId === 'startGuideModal') {
+            e.preventDefault();
+            document.getElementById('startFromGuideBtn').click();
+        } else if (e.code === 'Escape') {
+            closeAllModals();
         }
         return;
     }
@@ -2795,7 +3228,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 canvas.addEventListener('pointerdown', (e) => {
-    if (isHelpOpen) return;
+    if (activeModalId) return;
     e.preventDefault();
 
     const rect = canvas.getBoundingClientRect();
@@ -2803,7 +3236,7 @@ canvas.addEventListener('pointerdown', (e) => {
     const cy = ((e.clientY - rect.top) / rect.height) * H;
 
     if (gameState.phase === 'TITLE') {
-        startGameFromTitle();
+        openModal('startGuideModal');
         return;
     }
     if (gameState.phase === 'VICTORY' || gameState.phase === 'GAMEOVER') {
@@ -2828,7 +3261,7 @@ function bindArcadeButton(btnId, actionFn) {
     if (!btn) return;
     btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (isHelpOpen) return;
+        if (activeModalId) return;
         btn.classList.add('pressed');
         actionFn();
     });
@@ -2842,29 +3275,6 @@ bindArcadeButton('btnJump', handleJump);
 bindArcadeButton('btnAttack', handleAttack);
 bindArcadeButton('btnSkill', handleSkill);
 
-const muteBtn = document.getElementById('muteBtn');
-muteBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const muted = audio.toggleMute();
-    muteBtn.textContent = muted ? '🔇 음소거' : '🔊 BGM';
-});
-
-const helpModal = document.getElementById('helpModal');
-function toggleHelpModal(show) {
-    isHelpOpen = show;
-    if (show) helpModal.classList.remove('hidden');
-    else helpModal.classList.add('hidden');
-}
-
-document.getElementById('helpBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleHelpModal(!isHelpOpen);
-});
-document.getElementById('closeHelpBtn').addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleHelpModal(false);
-});
-
 let lastFrameTime = 0;
 
 function gameLoop(timestamp) {
@@ -2873,7 +3283,7 @@ function gameLoop(timestamp) {
     lastFrameTime = timestamp;
 
     try {
-        if (!isHelpOpen) {
+        if (!activeModalId) {
             update(dt);
         }
         render();
@@ -2885,6 +3295,7 @@ function gameLoop(timestamp) {
 }
 
 window.onload = function () {
+    refreshProfileUI();
     requestAnimationFrame(gameLoop);
 };
 </script>
